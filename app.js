@@ -1,3 +1,21 @@
+// ==================== GLOBAL ADMIN & OWNER ROLE HELPERS (TOP-LEVEL) ====================
+var EXTRA_ADMINS_KEY = 'mawan_extra_admins_v1';
+function getExtraAdmins() {
+  try { return JSON.parse(localStorage.getItem(EXTRA_ADMINS_KEY) || '{}'); } catch (e) { return {}; }
+}
+function saveExtraAdmins(obj) {
+  try { localStorage.setItem(EXTRA_ADMINS_KEY, JSON.stringify(obj)); } catch (e) {}
+}
+function isAnyOwnerEmail(em) {
+  var e = (em || '').toLowerCase().trim();
+  if (['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].indexOf(e) !== -1) return true;
+  var ex = getExtraAdmins();
+  return Boolean(ex && ex[e]);
+}
+window.getExtraAdmins = getExtraAdmins;
+window.saveExtraAdmins = saveExtraAdmins;
+window.isAnyOwnerEmail = isAnyOwnerEmail;
+
 // ==================== ZERO-LAG + INSTANT IMAGES + RESPONSIVE DESKTOP/MOBILE ENGINE ====================
 (function injectZeroLagAndResponsive() {
   if (!document.getElementById('mawan-zero-lag-css')) {
@@ -83,22 +101,7 @@
     });
   }
   if (document.readyState === 'loading') {
-    // ==================== GLOBAL ADMIN & OWNER ROLE HELPERS ====================
-const EXTRA_ADMINS_KEY = 'mawan_extra_admins_v1';
-function getExtraAdmins() {
-  try { return JSON.parse(localStorage.getItem(EXTRA_ADMINS_KEY) || '{}'); } catch (e) { return {}; }
-}
-function saveExtraAdmins(obj) {
-  try { localStorage.setItem(EXTRA_ADMINS_KEY, JSON.stringify(obj)); } catch (e) {}
-}
-function isAnyOwnerEmail(em) {
-  const e = (em || '').toLowerCase().trim();
-  if (['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(e)) return true;
-  const ex = getExtraAdmins();
-  return Boolean(ex[e]);
-}
-
-document.addEventListener('DOMContentLoaded', () => forceAllImagesEager(document));
+    document.addEventListener('DOMContentLoaded', () => forceAllImagesEager(document));
   } else {
     forceAllImagesEager(document);
   }
@@ -1557,7 +1560,7 @@ document.addEventListener('DOMContentLoaded', () => forceAllImagesEager(document
               return;
             }
             if (code === 'auth/popup-closed-by-user') return;
-            showAuthModeErr(`تعذّر فتح نافذة Google (${code || 'popup-blocked'}) — اسمح بالنوافذ المنبثقة أو اكتب الجيميل وكلمة المرور بالأسفل للدخول فوراً!`);
+            showAuthModeErr(`تعذّر تسجيل Google (${code || err?.message || 'خطأ غير معروف'}) — يمكنك الدخول بالبريد وكلمة المرور بالأسفل فوراً.`);
           });
         });
       }
