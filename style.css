@@ -83,3 +83,18 @@ html[data-anim="zoom3d"] .reveal.visible { opacity: 1; transform: perspective(90
 /* Mode 4: Side Glide */
 html[data-anim="glide"] .reveal { opacity: 0; transform: translateX(-45px); transition: transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.6s ease; }
 html[data-anim="glide"] .reveal.visible { opacity: 1; transform: translateX(0); }
+
+/* ==================== MOBILE SPEED & SMOOTH SCROLL BOOST ==================== */
+main > section:not(:first-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 480px;
+}
+img { content-visibility: auto; }
+@media (max-width: 768px) {
+  .blueprint-bg { animation: none !important; }
+  .animate-float-slow, .animate-float-reverse, .animate-spin-slow { animation: none !important; }
+  .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md { backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

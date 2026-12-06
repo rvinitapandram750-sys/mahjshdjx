@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🩺 فحص الموقع الشامل (المالك فقط) | موان EG</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>body{font-family:'Cairo',sans-serif;background:#090d1f;color:#f8fafc}</style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+      <div>
+        <h1 class="text-xl md:text-2xl font-black text-orange-400">🩺 مركز فحص أخطاء الموقع الشامل (للمالك فقط)</h1>
+        <p class="text-xs text-slate-400 mt-1">يفحص كل الصور، الصفحات (404)، الأزرار، الذكاء الاصطناعي (/api/ai)، وربط GitHub وsitemap.xml</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="run-all-btn" type="button" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-xs shadow-lg">🚀 ابدأ الفحص الشامل</button>
+        <a href="/" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">🏠 الرجوع للموقع</a>
+      </div>
+    </div>
+
+    <!-- Gate -->
+    <div id="diag-gate" class="bg-slate-900 border border-amber-500/40 rounded-3xl p-6 space-y-3">
+      <div class="text-sm font-black text-amber-300">🔐 أدخل الكود السري للمالك (25 رمزاً) لبدء الفحص:</div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="diag-secret" type="password" dir="ltr" placeholder="الكود السري (25 رمزاً)" class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm" />
+        <button id="diag-unlock" type="button" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs">🔓 فتح الفحص</button>
+      </div>
+      <div id="diag-gate-err" class="text-xs text-rose-400 hidden font-bold"></div>
+    </div>
+
+    <!-- Results -->
+    <div id="diag-body" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+          <div id="score-pct" class="text-2xl font-black text-emerald-400">--%</div>
+          <div class="text-[11px] text-slate-400 font-bold">نسبة سلامة الموقع</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+          <div id="cnt-pass" class="text-2xl font-black text-emerald-400">0</div>
+          <div class="text-[11px] text-slate-400 font-bold">عناصر سليمة ✅</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+          <div id="cnt-warn" class="text-2xl font-black text-amber-400">0</div>
+          <div class="text-[11px] text-slate-400 font-bold">تحذيرات ⚠️</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+          <div id="cnt-fail" class="text-2xl font-black text-rose-400">0</div>
+          <div class="text-[11px] text-slate-400 font-bold">أخطاء تحتاج إصلاح ❌</div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black text-white">📋 تقرير الفحص التفصيلي:</h2>
+          <button id="copy-report-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">📋 نسخ التقرير</button>
+        </div>
+        <div id="diag-log" class="space-y-2 text-xs font-mono"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EXPECTED_HASH = '7f4480d1f94b55682d69b0856c820850e68f97e081355c0b2a4ce0db91e78f5c';
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    const logEl = document.getElementById('diag-log');
+    let passCount = 0, warnCount = 0, failCount = 0, plainReport = [];
+
+    function addItem(status, cat, msg) {
+      if (status === 'ok') passCount++;
+      else if (status === 'warn') warnCount++;
+      else failCount++;
+      const icon = status === 'ok' ? '✅' : status === 'warn' ? '⚠️' : '❌';
+      const cls = status === 'ok' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+        : status === 'warn' ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+        : 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+      plainReport.push(`${icon} [${cat}] ${msg}`);
+      const row = document.createElement('div');
+      row.className = `p-2.5 rounded-xl border ${cls}`;
+      row.textContent = `${icon} [${cat}] ${msg}`;
+      logEl.appendChild(row);
+      document.getElementById('cnt-pass').textContent = passCount;
+      document.getElementById('cnt-warn').textContent = warnCount;
+      document.getElementById('cnt-fail').textContent = failCount;
+      const total = passCount + warnCount + failCount;
+      document.getElementById('score-pct').textContent = total ? Math.round((passCount / total) * 100) + '%' : '--%';
+    }
+
+    async function runFullDiagnostics() {
+      logEl.innerHTML = '';
+      passCount = warnCount = failCount = 0;
+      plainReport = [];
+
+      // 1. Check Core Files & Pages
+      const coreFiles = [
+        '/', '/index.html', '/style.css', '/app.js', '/tailwind.config.js',
+        '/about.html', '/privacy.html', '/sitemap.xml', '/robots.txt',
+        '/favicon.ico', '/favicon-48.png', '/og-cover.jpg'
+      ];
+      for (const f of coreFiles) {
+        try {
+          const r = await fetch(f, { cache: 'no-store' });
+          if (r.ok) addItem('ok', 'ملف/صفحة', `${f} موجود ويعمل (${r.status})`);
+          else addItem('fail', 'ملف/صفحة', `${f} غير موجود (${r.status})`);
+        } catch (e) {
+          addItem('fail', 'ملف/صفحة', `${f} تعذر الوصول إليه`);
+        }
+      }
+
+      // 2. Parse index.html for buttons, modal targets, duplicate IDs, and images
+      try {
+        const res = await fetch('/index.html', { cache: 'no-store' });
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        // Duplicate IDs
+        const idCounts = {};
+        doc.querySelectorAll('[id]').forEach(el => { idCounts[el.id] = (idCounts[el.id] || 0) + 1; });
+        const dups = Object.entries(idCounts).filter(([, c]) => c > 1).map(([k]) => k);
+        addItem(dups.length === 0 ? 'ok' : 'fail', 'HTML IDs', dups.length === 0 ? 'لا يوجد أي ID مكرر في الصفحة الرئيسية' : `IDs مكررة: ${dups.join(', ')}`);
+
+        // Modal close buttons
+        const brokenCloses = [];
+        doc.querySelectorAll('[data-close-modal]').forEach(b => {
+          const tid = b.getAttribute('data-close-modal');
+          if (tid && !doc.getElementById(tid)) brokenCloses.push(tid);
+        });
+        addItem(brokenCloses.length === 0 ? 'ok' : 'fail', 'الأزرار', brokenCloses.length === 0 ? 'كل أزرار إغلاق النوافذ سليمة' : `أزرار إغلاق تشير لنوافذ غير موجودة: ${brokenCloses.join(', ')}`);
+
+        // Empty links
+        const badLinks = [];
+        doc.querySelectorAll('a[href]').forEach(a => {
+          const h = (a.getAttribute('href') || '').trim();
+          if (h === '' || h === '#!') badLinks.push(a.textContent.trim().slice(0, 25) || 'رابط');
+        });
+        addItem(badLinks.length === 0 ? 'ok' : 'warn', 'الروابط', badLinks.length === 0 ? 'جميع الروابط في الرئيسية صالحة' : `روابط فارغة: ${badLinks.join(', ')}`);
+
+        // Check all local images referenced in index.html
+        const imgSrcs = Array.from(new Set(Array.from(doc.querySelectorAll('img')).map(i => i.getAttribute('src')).filter(s => s && !s.startsWith('http') && !s.startsWith('data:'))));
+        for (const src of imgSrcs) {
+          const url = src.startsWith('/') ? src : '/' + src;
+          try {
+            const ir = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+            if (ir.ok) addItem('ok', 'الصور', `${src} محملة بنجاح`);
+            else addItem('fail', 'الصور', `${src} غير مرفوعة على السيرفر (${ir.status})`);
+          } catch (e) {
+            addItem('fail', 'الصور', `${src} تعذر فحصها`);
+          }
+        }
+      } catch (e) {
+        addItem('fail', 'HTML', 'تعذر تحليل index.html');
+      }
+
+      // 3. Check all sitemap.xml URLs (first 30)
+      try {
+        const smRes = await fetch('/sitemap.xml', { cache: 'no-store' });
+        if (smRes.ok) {
+          const xmlText = await smRes.text();
+          const locs = Array.from(xmlText.matchAll(/<loc>([^<]+)<\/loc>/g)).map(m => m[1]);
+          addItem('ok', 'Sitemap', `يحتوي على ${locs.length} رابط`);
+          let brokenSm = [];
+          for (const u of locs.slice(0, 25)) {
+            try {
+              const pathOnly = new URL(u).pathname;
+              const pr = await fetch(pathOnly, { method: 'HEAD' });
+              if (!pr.ok) brokenSm.push(`${pathOnly} (${pr.status})`);
+            } catch (e) {}
+          }
+          addItem(brokenSm.length === 0 ? 'ok' : 'fail', 'روابط السايت ماب', brokenSm.length === 0 ? 'أول 25 صفحة في sitemap.xml سليمة بدون 404' : `صفحات 404 في sitemap: ${brokenSm.join(' | ')}`);
+        }
+      } catch (e) {
+        addItem('warn', 'Sitemap', 'تعذر قراءة sitemap.xml');
+      }
+
+      // 4. Test Live AI Endpoint (/api/ai)
+      try {
+        const aiRes = await fetch('/api/ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: 'اكتب كلمة واحدة: جاهز' })
+        });
+        if (aiRes.ok) {
+          const d = await aiRes.json();
+          if (d && d.reply && !/permission denied|api key/i.test(d.reply)) {
+            addItem('ok', 'الذكاء الاصطناعي', 'خدمة /api/ai متصلة وترد بنجاح');
+          } else {
+            addItem('warn', 'الذكاء الاصطناعي', `يرد برسالة صلاحية/مفتاح: ${(d?.reply || '').slice(0, 80)}`);
+          }
+        } else {
+          addItem('warn', 'الذكاء الاصطناعي', `/api/ai غير مفعّل أو أرجع (${aiRes.status}) — تأكد من GEMINI_API_KEY في Cloudflare`);
+        }
+      } catch (e) {
+        addItem('warn', 'الذكاء الاصطناعي', 'تعذر الاتصال بـ /api/ai');
+      }
+
+      // 5. Check GitHub Connection stored in browser
+      const ghRepo = localStorage.getItem('mawan_gh_repo') || '';
+      const ghTok = localStorage.getItem('mawan_gh_token') || '';
+      if (ghRepo && ghTok) {
+        try {
+          const gRes = await fetch(`https://api.github.com/repos/${ghRepo}`, {
+            headers: { Authorization: `Bearer ${ghTok}`, Accept: 'application/vnd.github+json' }
+          });
+          if (gRes.ok) addItem('ok', 'GitHub', `ربط GitHub شغال 100% مع ${ghRepo}`);
+          else addItem('fail', 'GitHub', `التوكن أو اسم المشروع (${ghRepo}) غير صالح (${gRes.status})`);
+        } catch (e) {
+          addItem('warn', 'GitHub', 'تعذر اختبار GitHub API');
+        }
+      } else {
+        addItem('warn', 'GitHub', 'لم يتم حفظ GitHub Token في هذا المتصفح بعد');
+      }
+    }
+
+    document.getElementById('diag-unlock').addEventListener('click', async () => {
+      const val = (document.getElementById('diag-secret').value || '').trim();
+      const h = await sha256Hex(val);
+      if (h === EXPECTED_HASH) {
+        document.getElementById('diag-gate').classList.add('hidden');
+        document.getElementById('diag-body').classList.remove('hidden');
+        runFullDiagnostics();
+      } else {
+        const err = document.getElementById('diag-gate-err');
+        err.textContent = '❌ الكود السري غير صحيح';
+        err.classList.remove('hidden');
+      }
+    });
+    document.getElementById('run-all-btn').addEventListener('click', () => {
+      if (!document.getElementById('diag-body').classList.contains('hidden')) runFullDiagnostics();
+    });
+    document.getElementById('copy-report-btn').addEventListener('click', () => {
+      navigator.clipboard?.writeText(plainReport.join('\n'));
+      alert('تم نسخ التقرير بالكامل ✓');
+    });
+  </script>
+</body>
+</html>

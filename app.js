@@ -1155,6 +1155,34 @@
         }, 40);
       });
 
+      // Dramatic Live Users Counter: climbs rapidly from 2,000 -> 100,000+!
+      const uCounter = document.getElementById('hero-users-counter');
+      if (uCounter) {
+        let val = 2000;
+        const target = 100000;
+        const timer = setInterval(() => {
+          const remaining = target - val;
+          const jump = Math.max(450, Math.ceil(remaining * 0.14));
+          val += jump;
+          if (val >= target) {
+            val = target;
+            uCounter.textContent = val.toLocaleString('en-US');
+            clearInterval(timer);
+          } else {
+            uCounter.textContent = val.toLocaleString('en-US');
+          }
+        }, 45);
+      }
+
+      // Auto-fallback for any image that fails to load (never show empty white box)
+      document.addEventListener('error', (ev) => {
+        const img = ev.target;
+        if (img && img.tagName === 'IMG' && !img.dataset.fbApplied) {
+          img.dataset.fbApplied = '1';
+          img.src = '/101714.webp';
+        }
+      }, true);
+
       const topBtn = document.getElementById('scroll-top-btn');
       const prog = document.getElementById('scroll-progress');
       window.addEventListener('scroll', () => {
@@ -3476,7 +3504,15 @@
         if (!isPrimaryOwner()) { showToast('بوابة المقالات وsitemap.xml متاحة للمالك فقط 🔒', 'error'); return; }
         document.getElementById('owner-fab-menu')?.classList.add('hidden');
         document.getElementById('sm-gh-repo').value = localStorage.getItem('mawan_gh_repo') || 'rvinitapandram750-sys/mahjshdjx';
-        document.getElementById('sm-gh-token').value = localStorage.getItem('mawan_gh_token') || '';
+        const savedTok = localStorage.getItem('mawan_gh_token') || '';
+        document.getElementById('sm-gh-token').value = savedTok;
+        const det = document.getElementById('sm-gh-details');
+        const pill = document.getElementById('sm-gh-status-pill');
+        if (det) det.open = !savedTok;
+        if (pill) {
+          pill.textContent = savedTok ? 'محفوظ وجاهز ✅' : 'أدخل التوكن مرة واحدة';
+          pill.className = savedTok ? 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[10px]' : 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 text-[10px]';
+        }
         openModal('owner-sitemap-modal');
       });
       document.getElementById('sm-unlock-btn')?.addEventListener('click', async () => {
@@ -3822,3 +3858,10 @@
 
     safeCreateIcons();
     });
+
+// Register High-Speed Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
