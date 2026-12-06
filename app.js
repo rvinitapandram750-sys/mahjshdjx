@@ -1518,32 +1518,34 @@
       // Direct Google Sign-In button inside Login Modal
       const googleDirBtn = document.getElementById('otp-google-direct-btn');
       if (googleDirBtn) {
-        googleDirBtn.addEventListener('click', async () => {
+        googleDirBtn.addEventListener('click', () => {
+          if (!fbAuth && typeof firebase !== 'undefined') initFirebaseLive();
           if (!fbAuth) {
-            showToast('تسجيل Google يعمل بعد رفع الموقع على الدومين mawan-eg.com — يمكنك الدخول الآن بالبريد وكلمة المرور بالأسفل.', 'info');
+            showToast('يرجى الانتظار لحظة أو الدخول بالبريد وكلمة المرور بالأسفل.', 'info');
             return;
           }
-          try {
-            const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          fbAuth.signInWithPopup(provider).then((res) => {
             const em = (res.user?.email || '').toLowerCase();
             const isOwner = isAnyOwnerEmail(em);
-            completeLogin(res.user.displayName || em.split('@')[0], em, isOwner);
+            completeLogin(res.user?.displayName || em.split('@')[0], em, isOwner);
             if (isOwner) enableOwnerBar(true);
-            return;
-          } catch (err) {
+          }).catch((err) => {
             const code = err?.code || '';
             if (code === 'auth/unauthorized-domain') {
-              showToast('أضف الدومين mawan-eg.com في Firebase Authorized Domains لتفعيل Google — أو سجّل بالبريد بالأسفل الآن.', 'info');
-            } else {
-              try {
-                showToast('جارٍ التحويل لتسجيل Google...', 'info');
-                await fbAuth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
-                return;
-              } catch (e2) {
-                showToast('سجّل بالبريد وكلمة المرور بالأسفل الآن.', 'info');
-              }
+              showAuthModeErr('أضف الدومين mawan-eg.com في Firebase Console → Authentication → Settings → Authorized domains.');
+              return;
             }
-          }
+            if (code === 'auth/operation-not-allowed') {
+              showAuthModeErr('فعّل موفّر Google من Firebase Console → Authentication → Sign-in method.');
+              return;
+            }
+            if (code === 'auth/popup-closed-by-user') return;
+            fbAuth.signInWithRedirect(provider).catch(() => {
+              showAuthModeErr('تعذّر تسجيل Google على هذا المتصفح — أدخل الجيميل وكلمة المرور بالأسفل للدخول فوراً.');
+            });
+          });
         });
       }
 
@@ -1556,7 +1558,24 @@
       }
       function saveAccounts(obj) {
         try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(obj)); } catch (e) {}
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            fbDb.collection('mawan_live').doc('user_accounts').set({ accounts: obj }, { merge: true }).catch(() => {});
+          }
+        } catch (e) {}
       }
+      setTimeout(() => {
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            fbDb.collection('mawan_live').doc('user_accounts').get().then(doc => {
+              if (doc.exists && doc.data() && doc.data().accounts) {
+                const merged = Object.assign({}, doc.data().accounts, getAccounts());
+                localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(merged));
+              }
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }, 1200);
       function showAuthModeErr(msg) {
         const el = document.getElementById('auth-mode-error');
         if (!el) return;
@@ -1616,60 +1635,42 @@
       document.getElementById('otp-email-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         showAuthModeErr('');
-        const em = document.getElementById('otp-email-input').value.trim().toLowerCase();
+        const em = (document.getElementById('otp-email-input')?.value || '').trim().toLowerCase();
         const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
         if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
+
         const accounts = getAccounts();
+        const extraAdmins = getExtraAdmins();
         const isOwner = isAnyOwnerEmail(em);
 
-        if (authMode === 'login') {
-          if (!pw) { showAuthModeErr('أدخل كلمة المرور.'); return; }
-          const extraAdmins = getExtraAdmins();
-          const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
-          if (acc) {
-            if (acc.password !== pw) {
-              showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
-              return;
-            }
-            // Registered account + valid password -> verify via OTP code then log in
-            pendingAuthPayload = { mode: 'login', email: em, password: pw, fullName: acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]) };
-            sendOtpCode(em);
-            return;
-          }
-          if (isOwner) {
-            pendingAuthPayload = { mode: 'register', email: em, password: pw, fullName: 'أحمد ناصر (الإدارة)' };
-            sendOtpCode(em);
-            return;
-          }
-          showAuthModeErr('❌ نعتذر، هذا البريد الإلكتروني غير مسجّل لدينا — يرجى الضغط على "حساب جديد (لأول مرة)" لإنشاء حسابك أولاً أو الدخول بحساب Google.');
-          return;
-        }
-
-        if (authMode === 'register') {
-          const fn = (document.getElementById('auth-first-name')?.value || '').trim();
-          const ln = (document.getElementById('auth-last-name')?.value || '').trim();
-          if (!fn || !ln) { showAuthModeErr('أدخل الاسم الأول والاسم الأخير.'); return; }
-          if (pw.length < 6) { showAuthModeErr('كلمة المرور يجب أن تكون 6 أحرف على الأقل.'); return; }
-          if (accounts[em]) {
-            showAuthModeErr('هذا البريد مسجّل بالفعل — استخدم تبويب "تسجيل الدخول" أو "نسيت كلمة المرور".');
-            return;
-          }
-          pendingAuthPayload = { mode: 'register', email: em, password: pw, fullName: `${fn} ${ln}` };
-          sendOtpCode(em);
-          return;
-        }
-
         if (authMode === 'forgot') {
-          if (!accounts[em] && !isOwner) {
-            showAuthModeErr('لا يوجد حساب مسجّل بهذا البريد الإلكتروني.');
-            return;
-          }
           pendingAuthPayload = { mode: 'forgot', email: em };
           sendOtpCode(em);
+          return;
         }
+
+        if (pw.length < 6) { showAuthModeErr('أدخل كلمة مرور 6 أحرف على الأقل.'); return; }
+
+        const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
+        if (acc) {
+          if (acc.password !== pw) {
+            showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
+            return;
+          }
+          const fName = acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
+          completeLogin(fName, em, isOwner);
+          if (isOwner) enableOwnerBar(true);
+          return;
+        }
+
+        const fName = isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0];
+        accounts[em] = { fullName: fName, email: em, password: pw, createdAt: Date.now() };
+        saveAccounts(accounts);
+        completeLogin(fName, em, isOwner);
+        if (isOwner) enableOwnerBar(true);
       });
 
-      document.getElementById('auth-reset-pass-form')?.addEventListener('submit', (e) => {
+            document.getElementById('auth-reset-pass-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const np = (document.getElementById('auth-new-pass')?.value || '').trim();
         if (np.length < 6) { showToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
