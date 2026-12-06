@@ -1523,6 +1523,7 @@
 
       <!-- Compact Pop-out Owner Menu -->
       <div id="owner-fab-menu" class="hidden mt-2 w-56 rounded-2xl bg-navy-900/95 backdrop-blur-xl text-white p-2.5 shadow-2xl border border-brand-500/50 space-y-1.5 text-xs font-extrabold">
+        <div id="owner-role-badge" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-[11px] font-black text-amber-300 text-center">👑 وضع المالك</div>
         <button id="toggle-wysiwyg-btn" type="button" class="w-full text-right px-3 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-between">
           <span>✏️ وضع التعديل</span>
           <span id="wysiwyg-state-lbl" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]">مفعّل</span>
@@ -1605,39 +1606,89 @@
     </div>
   </div>
 
-  <!-- SITEMAP.XML ARCHIVE & GITHUB SYNC MODAL (Protected by 25-Char Secret Code!) -->
+  <!-- SITEMAP.XML & ARTICLE PUBLISHER MODAL (Owner Only + 25-Char Secret Code!) -->
   <div id="owner-sitemap-modal" class="fixed inset-0 z-[138] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-emerald-500/40 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-navy-900 dark:text-white">🗺️ إدارة وأرشفة sitemap.xml</h3>
+        <h3 class="text-base font-black text-navy-900 dark:text-white">👑 بوابة المالك: نشر المقالات وأرشفة sitemap.xml</h3>
         <button type="button" data-close-modal="owner-sitemap-modal" aria-label="إغلاق النافذة" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <!-- Step A: 25-Char Secret Code Gate -->
       <div id="sm-gate-box" class="space-y-3 text-xs">
         <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold">
-          🔐 أدخل الكود السري المشفّر المكوّن من 25 رمزاً لفتح محرر الأرشيف (`sitemap.xml`):
+          🔐 هذه الصفحة خاصة بالمالك فقط. أدخل الكود السري المشفّر (25 رمزاً) لفتح النشر المباشر على GitHub ومحرر sitemap.xml:
         </div>
         <input id="sm-secret-input" type="password" dir="ltr" placeholder="أدخل الكود السري (25 رمزاً)" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-sm font-mono text-navy-900 dark:text-white" />
-        <button id="sm-unlock-btn" type="button" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-black text-xs">🔓 فتح محرر الأرشيف</button>
+        <button id="sm-unlock-btn" type="button" class="w-full py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-black text-xs">🔓 فتح بوابة المالك</button>
       </div>
-      <!-- Step B: Unlocked Sitemap Editor -->
+      <!-- Step B: Unlocked Publisher + Sitemap Editor -->
       <div id="sm-editor-box" class="hidden space-y-3 text-xs">
-        <div class="flex gap-2">
-          <input id="sm-new-url" type="text" dir="ltr" placeholder="اسم الصفحة الجديدة (مثال: article-new.html)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
-          <button id="sm-add-url-btn" type="button" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-black shrink-0">➕ إضافة</button>
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-navy-950 text-[11px]">
+          <button id="sm-tab-article-btn" type="button" class="py-2 px-1 rounded-lg bg-brand-500 text-white font-black">✍️ نشر مقال</button>
+          <button id="sm-tab-xml-btn" type="button" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-300 font-black">🗺️ الأرشفة</button>
+          <button id="sm-tab-diag-btn" type="button" class="py-2 px-1 rounded-lg text-slate-600 dark:text-slate-300 font-black">🩺 فحص الأخطاء</button>
         </div>
-        <textarea id="sm-xml-preview" rows="7" dir="ltr" class="w-full p-3 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] border border-slate-700"></textarea>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="sm-copy-btn" type="button" class="py-2 rounded-xl bg-navy-900 text-white font-black">📋 نسخ الكود</button>
-          <button id="sm-download-btn" type="button" class="py-2 rounded-xl bg-emerald-600 text-white font-black">⬇️ تنزيل sitemap.xml</button>
-        </div>
+
+        <!-- Shared GitHub Connection (Saved in browser) -->
         <div class="p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-2">
-          <div class="font-black text-navy-900 dark:text-white">🚀 نشر مباشر على GitHub (اختياري — يُحفظ في متصفحك فقط):</div>
-          <input id="sm-gh-repo" type="text" dir="ltr" placeholder="owner/repo (مثال: ahmed/mawan-eg)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
-          <input id="sm-gh-token" type="password" dir="ltr" placeholder="GitHub Token (ghp_...)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
-          <button id="sm-gh-push-btn" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black">☁️ رفع sitemap.xml إلى GitHub مباشرة</button>
+          <div class="font-black text-navy-900 dark:text-white">🔗 ربط GitHub المباشر (يُحفظ في متصفحك مرة واحدة فقط):</div>
+          <input id="sm-gh-repo" type="text" dir="ltr" value="rvinitapandram750-sys/mahjshdjx" placeholder="owner/repo (مثال: rvinitapandram750-sys/mahjshdjx)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
+          <input id="sm-gh-token" type="password" dir="ltr" placeholder="GitHub Token (ghp_...)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
         </div>
-      </div>
+
+        <!-- Panel 1: 1-Click Article Publisher -->
+        <div id="sm-panel-article" class="space-y-2.5">
+          <div>
+            <label for="sm-art-title" class="block font-bold text-slate-600 dark:text-slate-300 mb-1">عنوان المقال *</label>
+            <input id="sm-art-title" type="text" placeholder="مثال: أسعار الرمل والزلط في بيت الوطن التجمع الخامس 2026" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button id="sm-ai-gen-btn" type="button" class="py-2 px-3 rounded-xl bg-gradient-to-r from-brand-500 to-orange-600 text-white font-black text-[11px] shadow">✨ توليد مقال تلقائياً</button>
+              <button id="sm-copy-gemini-prompt-btn" type="button" class="py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-navy-900 dark:text-white font-black text-[11px]">📋 نسخ برومبت Gemini</button>
+            </div>
+          </div>
+          <div>
+            <label for="sm-art-slug" class="block font-bold text-slate-600 dark:text-slate-300 mb-1">اسم ملف الرابط (إنجليزي بدون مسافات)</label>
+            <input id="sm-art-slug" type="text" dir="ltr" placeholder="article-beit-el-watan-2026.html" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
+          </div>
+          <div>
+            <label for="sm-art-body" class="block font-bold text-slate-600 dark:text-slate-300 mb-1">نص المقال (الصق كلام المقال العادي هنا — سيتحول لصفحة HTML بتصميم موان تلقائياً) *</label>
+            <textarea id="sm-art-body" rows="6" placeholder="اكتب أو الصق المقال هنا...&#10;افصل بين كل فقرة والتانية بسطر فاضي.&#10;وللعناوين ابدأ السطر بـ # (مثال: # أسعار ومواصفات الرمل في التجمع الخامس)" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white leading-relaxed"></textarea>
+          </div>
+          <label class="flex items-center gap-2 font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="sm-art-add-home" type="checkbox" checked class="rounded border-slate-300 text-brand-500" />
+            <span>إضافة كارت للمقال في الصفحة الرئيسية تلقائياً</span>
+          </label>
+          <button id="sm-publish-article-btn" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-lg">🚀 نشر المقال + تحديث sitemap.xml على GitHub الآن</button>
+          <div id="sm-publish-success" class="hidden p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 space-y-2">
+            <div class="font-black text-emerald-700 dark:text-emerald-300">✅ تم نشر المقال وتحديث sitemap.xml على GitHub بنجاح!</div>
+            <div id="sm-published-url" class="font-mono text-[11px] text-navy-900 dark:text-white break-all" dir="ltr"></div>
+            <button id="sm-gsc-inspect-btn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black">🔍 نسخ الرابط وفتح Google Search Console للأرشفة الفورية</button>
+          </div>
+        </div>
+
+        <!-- Panel 2: Sitemap.xml Editor -->
+        <div id="sm-panel-xml" class="hidden space-y-3">
+          <div class="flex gap-2">
+            <input id="sm-new-url" type="text" dir="ltr" placeholder="اسم الصفحة الجديدة (مثال: article-new.html)" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-white" />
+            <button id="sm-add-url-btn" type="button" class="px-4 py-2 rounded-xl bg-brand-500 text-white font-black shrink-0">➕ إضافة</button>
+          </div>
+          <button id="sm-refresh-dates-btn" type="button" class="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-black">📅 تحديث تاريخ اليوم (&lt;lastmod&gt;) لكل الروابط</button>
+          <textarea id="sm-xml-preview" rows="7" dir="ltr" class="w-full p-3 rounded-xl bg-slate-950 text-emerald-300 font-mono text-[11px] border border-slate-700"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="sm-copy-btn" type="button" class="py-2 rounded-xl bg-navy-900 text-white font-black">📋 نسخ الكود</button>
+            <button id="sm-download-btn" type="button" class="py-2 rounded-xl bg-emerald-600 text-white font-black">⬇️ تنزيل sitemap.xml</button>
+          </div>
+          <button id="sm-gh-push-btn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black">☁️ رفع sitemap.xml إلى GitHub مباشرة</button>
+        </div>
+
+        <!-- Panel 3: Owner-Only Site Health & Broken Links/Buttons Scanner -->
+        <div id="sm-panel-diag" class="hidden space-y-3">
+          <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] font-bold text-sky-700 dark:text-sky-300">
+            🩺 يفحص كل أزرار الموقع، نوافذ الإغلاق، الصور، والصفحات المرتبطة لاكتشاف أي صفحة 404 أو زر معلق قبل النشر.
+          </div>
+          <button id="sm-run-diag-btn" type="button" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs shadow">🔍 ابدأ فحص الموقع والزراير والصفحات الآن</button>
+          <div id="sm-diag-results" class="p-3 rounded-2xl bg-slate-950 text-slate-100 font-mono text-[11px] space-y-1.5 max-h-64 overflow-y-auto hidden"></div>
+        </div>      </div>
     </div>
   </div>
 
@@ -1645,11 +1696,11 @@
   <div id="owner-admins-modal" class="fixed inset-0 z-[137] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-purple-500/40 p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-navy-900 dark:text-white">🛡️ إدارة حسابات الأدمن</h3>
+        <h3 class="text-base font-black text-navy-900 dark:text-white">🛡️ إدارة المديرين (صلاحيات محدودة)</h3>
         <button type="button" data-close-modal="owner-admins-modal" aria-label="إغلاق النافذة" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-3 rounded-2xl bg-brand-500/10 border border-brand-500/30 text-xs font-extrabold text-brand-600 dark:text-brand-400">
-        👑 الأدمن الرئيسي: <span dir="ltr">an8324320@gmail.com</span>
+        👑 المالك الوحيد (صلاحيات كاملة + المقالات + GitHub): <span dir="ltr">an8324320@gmail.com</span><br><span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">أي حساب تضيفه هنا يدخل كـ <b>مدير</b> فقط (لا تظهر له أزرار المقالات ولا sitemap.xml ولا GitHub).</span>
       </div>
       <form id="owner-add-admin-form" class="space-y-2.5 text-xs">
         <div>
