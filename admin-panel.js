@@ -317,14 +317,25 @@
         }
       });
 
+      async function fetchWithTimeout(url, opts = {}, ms = 15000) {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), ms);
+        try {
+          return await fetch(url, { ...opts, signal: ctrl.signal });
+        } finally {
+          clearTimeout(tid);
+        }
+      }
       async function ghPutFile(repo, token, path, content, message) {
         const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
         const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
         let sha = undefined;
-        const gRes = await fetch(apiUrl, { headers });
-        if (gRes.ok) { const gj = await gRes.json(); sha = gj.sha; }
+        try {
+          const gRes = await fetchWithTimeout(apiUrl, { headers }, 12000);
+          if (gRes.ok) { const gj = await gRes.json(); sha = gj.sha; }
+        } catch (e) {}
         const b64 = btoa(unescape(encodeURIComponent(content)));
-        return fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify({ message, content: b64, sha }) });
+        return fetchWithTimeout(apiUrl, { method: 'PUT', headers, body: JSON.stringify({ message, content: b64, sha }) }, 15000);
       }
 
       function buildMawanArticleHtml(title, slug, rawBody) {
@@ -416,11 +427,15 @@
         const origTxt = btn.textContent;
         btn.disabled = true; btn.textContent = '⏳ جاري الرفع على GitHub وتحديث sitemap.xml...';
         try {
+          btn.textContent = '⏳ (1/2) جاري رفع صفحة المقال على GitHub...';
           const html = buildMawanArticleHtml(title, slug, body);
           const artRes = await ghPutFile(repo, token, slug, html, `Publish article: ${slug}`);
-          if (!artRes.ok) throw new Error('فشل رفع صفحة المقال على GitHub');
+          if (!artRes.ok) {
+            const errTxt = artRes.status === 401 ? 'التوكن منتهي أو غير صحيح (401) — اعمل Token جديد من GitHub' : `فشل الرفع على GitHub (${artRes.status})`;
+            throw new Error(errTxt);
+          }
 
-          // Add to sitemap.xml & push
+          btn.textContent = '⏳ (2/2) جاري تحديث sitemap.xml...';
           const box = document.getElementById('sm-xml-preview');
           const fullUrl = `https://mawan-eg.com/${slug}`;
           const today = new Date().toISOString().slice(0, 10);
@@ -429,21 +444,25 @@
             box.value = box.value.includes('</urlset>') ? box.value.replace('</urlset>', line + '\n</urlset>') : (box.value + '\n' + line);
           }
           const smRes = await ghPutFile(repo, token, 'sitemap.xml', box ? box.value : '', `Update sitemap.xml with ${slug}`);
-          if (!smRes.ok) throw new Error('تم رفع المقال لكن تعذّر تحديث sitemap.xml');
+          if (!smRes.ok) throw new Error(`تم رفع المقال لكن تعذّر تحديث sitemap.xml (${smRes.status})`);
 
-          // Optionally add article card to live site via Firebase
+          // Add article card to live site (non-blocking Firebase sync so button NEVER hangs!)
           if (document.getElementById('sm-art-add-home')?.checked) {
+            const excerpt = body.split(/\n+/)[0]?.slice(0, 140) || title;
             ARTICLES.unshift({
               id: `art-${Date.now()}`,
+              group: 'تأسيس',
               title,
               category: 'أدلة موان التجمع الخامس',
               readTime: '3 دقائق',
-              summary: body.split(/\n+/)[0]?.slice(0, 140) || title,
+              img: '101714.webp',
+              excerpt,
+              summary: excerpt,
               url: `/${slug}`,
               content: body
             });
-            renderArticles();
-            await syncLiveToFirebase(false);
+            try { renderArticles(); } catch (e) {}
+            try { syncLiveToFirebase(false).catch(() => {}); } catch (e) {}
           }
 
           lastPublishedUrl = fullUrl;
@@ -451,7 +470,8 @@
           document.getElementById('sm-publish-success')?.classList.remove('hidden');
           showToast('🚀 تم نشر المقال + تحديث sitemap.xml على GitHub بنجاح!', 'success');
         } catch (err) {
-          showToast(err.message || 'تأكد من التوكن وصلاحية repo على GitHub', 'error');
+          const msg = err?.name === 'AbortError' ? 'انتهت مهلة الاتصال بـ GitHub — تأكد من الإنترنت وحاول مرة أخرى' : (err.message || 'تأكد من التوكن وصلاحية repo على GitHub');
+          showToast(msg, 'error');
         } finally {
           btn.disabled = false; btn.textContent = origTxt;
         }
