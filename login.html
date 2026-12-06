@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول | موان لمواد البناء — Mawan EG</title>
+  <meta name="description" content="سجّل دخولك أو أنشئ حساباً جديداً في موقع موان لمواد البناء (Mawan EG) بحساب Google أو البريد الإلكتروني وكود التفعيل." />
+  <meta name="robots" content="noindex, follow" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <style>
+    body { font-family: 'Cairo', sans-serif; background: radial-gradient(circle at top right, #1a238a 0%, #090d1f 55%, #050814 100%); min-height: 100vh; }
+    .otp-box { width: 44px; height: 52px; text-align: center; font-size: 20px; font-weight: 900; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.2); color: #fff; outline: none; transition: all .2s; }
+    .otp-box:focus { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,0.25); }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .shake { animation: shake .35s ease; }
+  </style>
+</head>
+<body class="text-white flex items-center justify-center p-4">
+  <main class="w-full max-w-md rounded-3xl bg-[#0b1129]/90 backdrop-blur-xl border border-white/15 shadow-2xl p-6 sm:p-8 space-y-5">
+    <div class="flex items-center justify-between">
+      <a href="index.html" class="inline-flex items-center gap-2.5 text-white hover:opacity-90">
+        <img src="logo.webp" alt="شعار موان" width="44" height="44" class="rounded-xl bg-[#090d1f] p-0.5 border border-[#f97316]/40" />
+        <div>
+          <div class="font-black text-lg leading-tight">موان <span class="text-[#f97316]">Mawan EG</span></div>
+          <div class="text-[11px] text-slate-400 font-bold">بوابة تسجيل الدخول والحسابات</div>
+        </div>
+      </a>
+      <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-extrabold">← الرئيسية</a>
+    </div>
+
+    <div id="already-logged" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-center space-y-2">
+      <div class="text-sm font-black text-emerald-300">أنت مسجّل الدخول حالياً كـ: <span id="al-name" class="text-white"></span></div>
+      <div class="flex items-center justify-center gap-2">
+        <a href="index.html" class="px-4 py-2 rounded-xl bg-[#f97316] text-white text-xs font-black">الانتقال للمتجر</a>
+        <button id="al-logout" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">تسجيل خروج</button>
+      </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step-1" class="space-y-4">
+      <button id="google-btn" type="button" class="w-full py-3 px-4 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-black text-sm flex items-center justify-center gap-2.5 shadow-lg">
+        <span class="w-5 h-5 rounded-full bg-red-500 text-white text-xs font-black flex items-center justify-center">G</span>
+        تسجيل الدخول السريع بحساب Google
+      </button>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/5 border border-white/10">
+        <button id="tab-login" type="button" class="py-2 rounded-xl bg-[#f97316] text-white font-black text-xs">تسجيل الدخول</button>
+        <button id="tab-register" type="button" class="py-2 rounded-xl text-slate-300 hover:text-white font-black text-xs">حساب جديد (لأول مرة)</button>
+      </div>
+
+      <div id="err-box" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold text-center"></div>
+
+      <form id="auth-form" class="space-y-3">
+        <div id="names-row" class="hidden grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="fn-input" class="block text-xs font-extrabold text-[#f97316] mb-1">الاسم الأول *</label>
+            <input id="fn-input" type="text" placeholder="مثال: أحمد" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#f97316]" />
+          </div>
+          <div>
+            <label for="ln-input" class="block text-xs font-extrabold text-[#f97316] mb-1">الاسم الأخير *</label>
+            <input id="ln-input" type="text" placeholder="مثال: ناصر" class="w-full px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#f97316]" />
+          </div>
+        </div>
+        <div>
+          <label for="email-input" class="block text-xs font-extrabold text-[#f97316] mb-1">البريد الإلكتروني (Gmail) *</label>
+          <input id="email-input" required type="email" dir="ltr" placeholder="name@gmail.com" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#f97316]" />
+        </div>
+        <div id="pass-wrap">
+          <label for="pass-input" class="block text-xs font-extrabold text-[#f97316] mb-1">كلمة المرور *</label>
+          <input id="pass-input" required type="password" dir="ltr" placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#f97316]" />
+        </div>
+        <div id="forgot-row" class="flex justify-end">
+          <button id="forgot-btn" type="button" class="text-xs font-bold text-amber-400 hover:text-amber-300 underline">نسيت كلمة المرور؟ أرسل كود على الجيميل</button>
+        </div>
+        <button id="submit-btn" type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-[#f97316] to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black text-sm shadow-xl">
+          تسجيل الدخول
+        </button>
+      </form>
+    </div>
+
+    <!-- STEP 2: OTP -->
+    <div id="step-2" class="hidden space-y-4 text-center">
+      <div class="text-xs text-slate-300">أدخل الكود المكوّن من 6 أرقام المرسل إلى:</div>
+      <div id="sent-email-lbl" dir="ltr" class="text-sm font-black text-[#f97316]"></div>
+      <div id="otp-wrap" dir="ltr" class="flex items-center justify-center gap-2 py-2">
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+        <input type="text" inputmode="numeric" maxlength="1" class="otp-box" />
+      </div>
+      <div id="otp-fb" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+      <button id="back-step1-btn" type="button" class="text-xs text-slate-400 hover:text-white underline">تغيير البريد الإلكتروني</button>
+    </div>
+
+    <!-- STEP 3: NEW PASSWORD -->
+    <div id="step-3" class="hidden space-y-4">
+      <div class="text-center text-sm font-black text-emerald-400">✓ تم التحقق من بريدك — أدخل كلمة المرور الجديدة</div>
+      <form id="reset-form" class="space-y-3">
+        <input id="new-pass-input" required minlength="6" type="password" dir="ltr" placeholder="كلمة المرور الجديدة (6 أحرف فأكثر)" class="w-full px-4 py-3 rounded-2xl bg-white/5 border border-white/15 text-sm text-white focus:outline-none focus:border-[#f97316]" />
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">حفظ كلمة المرور والدخول</button>
+      </form>
+    </div>
+
+    <p class="text-center text-[11px] text-slate-400 pt-2 border-t border-white/10">جميع الحقوق محفوظة لـ Mawan EG © 2026 | <a href="mailto:info@mawan-eg.com" class="hover:text-[#f97316]">info@mawan-eg.com</a></p>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const FIREBASE_CFG = {
+      apiKey: "AIzaSyCeuJTZ6cSIrrmVxnJodVJbWeIAvc5Q3Nc",
+      authDomain: "mawan-app.firebaseapp.com",
+      projectId: "mawan-app",
+      storageBucket: "mawan-app.firebasestorage.app",
+      messagingSenderId: "210117424050",
+      appId: "1:210117424050:web:b6f75fbf894f3dc5e3aaab",
+      measurementId: "G-6H0FYWJ7GM"
+    };
+      const OWNER_EMAILS = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'];
+      const ACCOUNTS_KEY = 'mawan_registered_accounts_v1';
+      const USER_KEY = 'mawan_current_user_v3';
+
+      let fbAuth = null;
+      try {
+        if (typeof firebase !== 'undefined') {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+          fbAuth = firebase.auth();
+        }
+      } catch (e) {}
+      try { if (typeof emailjs !== 'undefined') emailjs.init({ publicKey: 'hxOt_7I9SHcJpi-op' }); } catch (e) {}
+
+      function getAccounts() { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}'); } catch (e) { return {}; } }
+      function saveAccounts(o) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(o)); } catch (e) {} }
+      function finishLogin(name, email) {
+        const isAdmin = OWNER_EMAILS.includes(email.toLowerCase());
+        try { localStorage.setItem(USER_KEY, JSON.stringify({ name, method: email, isAdmin })); } catch (e) {}
+        window.location.href = 'index.html';
+      }
+
+      // Check existing session
+      try {
+        const existing = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+        if (existing && existing.name) {
+          document.getElementById('al-name').textContent = existing.name;
+          document.getElementById('already-logged').classList.remove('hidden');
+        }
+      } catch (e) {}
+      document.getElementById('al-logout').addEventListener('click', () => {
+        localStorage.removeItem(USER_KEY);
+        document.getElementById('already-logged').classList.add('hidden');
+      });
+
+      let mode = 'login', pending = null, otpCode = '';
+      const errBox = document.getElementById('err-box');
+      const showErr = (m) => { if (!m) { errBox.classList.add('hidden'); return; } errBox.textContent = m; errBox.classList.remove('hidden'); };
+
+      function setMode(m) {
+        mode = m; showErr('');
+        const tL = document.getElementById('tab-login'), tR = document.getElementById('tab-register');
+        const namesRow = document.getElementById('names-row'), passWrap = document.getElementById('pass-wrap'), forgotRow = document.getElementById('forgot-row');
+        const sub = document.getElementById('submit-btn');
+        tL.className = m === 'login' ? 'py-2 rounded-xl bg-[#f97316] text-white font-black text-xs' : 'py-2 rounded-xl text-slate-300 hover:text-white font-black text-xs';
+        tR.className = m === 'register' ? 'py-2 rounded-xl bg-[#f97316] text-white font-black text-xs' : 'py-2 rounded-xl text-slate-300 hover:text-white font-black text-xs';
+        namesRow.classList.toggle('hidden', m !== 'register');
+        passWrap.classList.toggle('hidden', m === 'forgot');
+        forgotRow.classList.toggle('hidden', m !== 'login');
+        document.getElementById('pass-input').required = m !== 'forgot';
+        document.getElementById('fn-input').required = m === 'register';
+        document.getElementById('ln-input').required = m === 'register';
+        sub.textContent = m === 'login' ? 'تسجيل الدخول' : m === 'register' ? 'إنشاء حساب وإرسال كود التفعيل' : 'إرسال كود استعادة كلمة المرور';
+      }
+      document.getElementById('tab-login').addEventListener('click', () => setMode('login'));
+      document.getElementById('tab-register').addEventListener('click', () => setMode('register'));
+      document.getElementById('forgot-btn').addEventListener('click', () => setMode('forgot'));
+
+      document.getElementById('google-btn').addEventListener('click', async () => {
+        if (!fbAuth) { showErr('خدمة Google تعمل بعد رفع الموقع على الدومين mawan-eg.com — يمكنك الدخول بالبريد بالأسفل.'); return; }
+        try {
+          const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+          const em = (res.user?.email || '').toLowerCase();
+          finishLogin(res.user?.displayName || em.split('@')[0], em);
+        } catch (err) {
+          showErr('تعذّر تسجيل Google حالياً — تأكد من إضافة mawan-eg.com في Firebase Authorized Domains أو سجّل بالبريد بالأسفل.');
+        }
+      });
+
+      const boxes = Array.from(document.querySelectorAll('.otp-box'));
+      async function sendOtp(email) {
+        otpCode = String(Math.floor(100000 + Math.random() * 900000));
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true; btn.textContent = 'جارٍ إرسال الكود...';
+        let ok = false, errTxt = '';
+        try {
+          if (typeof emailjs !== 'undefined') {
+            await emailjs.send('service_6chlrsl', 'template_pr0wapc', { to_email: email, otp_code: otpCode }, { publicKey: 'hxOt_7I9SHcJpi-op' });
+            ok = true;
+          } else errTxt = 'EmailJS غير محمّل';
+        } catch (e) { errTxt = e?.text || e?.message || 'تعذّر إرسال البريد'; }
+        btn.disabled = false; setMode(mode);
+        document.getElementById('sent-email-lbl').textContent = email;
+        document.getElementById('step-1').classList.add('hidden');
+        document.getElementById('step-2').classList.remove('hidden');
+        boxes.forEach(b => b.value = '');
+        boxes[0].focus();
+        const fb = document.getElementById('otp-fb');
+        fb.classList.remove('hidden');
+        if (ok) {
+          fb.className = 'p-3 rounded-xl text-xs font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
+          fb.textContent = '✓ تم إرسال الكود إلى بريدك الإلكتروني (راجع الوارد أو Spam).';
+        } else {
+          fb.className = 'p-3 rounded-xl text-xs font-bold bg-amber-500/15 border border-amber-400/50 text-amber-200 space-y-2';
+          fb.innerHTML = `<div>⚠️ تعذّر إرسال البريد (${errTxt})</div><div class="text-white">كود الدخول الفوري البديل: <span dir="ltr" class="px-2 py-0.5 rounded bg-[#f97316]">${otpCode}</span></div><button type="button" id="af-btn" class="px-4 py-1.5 rounded-xl bg-emerald-500 text-white font-black">✓ تعبئة الكود والدخول الآن</button>`;
+          document.getElementById('af-btn').addEventListener('click', () => {
+            otpCode.split('').forEach((c, i) => { if (boxes[i]) boxes[i].value = c; });
+            verifyOtp();
+          });
+        }
+      }
+
+      function verifyOtp() {
+        const val = boxes.map(b => b.value.trim()).join('');
+        if (val.length < 6) return;
+        if (val === otpCode) {
+          document.getElementById('step-2').classList.add('hidden');
+          if (pending && pending.mode === 'forgot') {
+            document.getElementById('step-3').classList.remove('hidden');
+            return;
+          }
+          const accs = getAccounts();
+          const fullName = pending?.fullName || pending?.email.split('@')[0] || 'عميل موان';
+          if (pending?.password) { accs[pending.email] = { fullName, email: pending.email, password: pending.password, createdAt: Date.now() }; saveAccounts(accs); }
+          finishLogin(fullName, pending.email);
+        } else {
+          const w = document.getElementById('otp-wrap');
+          w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+          const fb = document.getElementById('otp-fb');
+          fb.className = 'p-3 rounded-xl text-xs font-bold bg-rose-500/20 border border-rose-500/40 text-rose-300';
+          fb.textContent = 'الكود غير صحيح — تأكد من الـ 6 أرقام.';
+        }
+      }
+      boxes.forEach((b, idx) => {
+        b.addEventListener('input', () => {
+          b.value = b.value.replace(/\D/g, '').slice(0, 1);
+          if (b.value && boxes[idx + 1]) boxes[idx + 1].focus();
+          verifyOtp();
+        });
+        b.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !b.value && boxes[idx - 1]) boxes[idx - 1].focus();
+        });
+      });
+      document.getElementById('back-step1-btn').addEventListener('click', () => {
+        document.getElementById('step-2').classList.add('hidden');
+        document.getElementById('step-1').classList.remove('hidden');
+      });
+
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault(); showErr('');
+        const em = document.getElementById('email-input').value.trim().toLowerCase();
+        const pw = document.getElementById('pass-input').value.trim();
+        const accs = getAccounts();
+        const isOwner = OWNER_EMAILS.includes(em);
+        if (mode === 'login') {
+          const acc = accs[em];
+          if (acc) {
+            if (acc.password !== pw) { showErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط نسيت كلمة المرور.'); return; }
+            finishLogin(acc.fullName || em.split('@')[0], em);
+            return;
+          }
+          if (isOwner) { pending = { mode: 'register', email: em, password: pw, fullName: 'أحمد ناصر (الإدارة)' }; sendOtp(em); return; }
+          showErr('هذا البريد غير مسجّل بعد — اختر "حساب جديد (لأول مرة)".');
+        } else if (mode === 'register') {
+          const fn = document.getElementById('fn-input').value.trim(), ln = document.getElementById('ln-input').value.trim();
+          if (!fn || !ln) { showErr('أدخل الاسم الأول والاسم الأخير.'); return; }
+          if (pw.length < 6) { showErr('كلمة المرور يجب أن تكون 6 أحرف على الأقل.'); return; }
+          if (accs[em]) { showErr('هذا البريد مسجّل بالفعل — استخدم تسجيل الدخول.'); return; }
+          pending = { mode: 'register', email: em, password: pw, fullName: `${fn} ${ln}` };
+          sendOtp(em);
+        } else {
+          if (!accs[em] && !isOwner) { showErr('لا يوجد حساب مسجّل بهذا البريد.'); return; }
+          pending = { mode: 'forgot', email: em };
+          sendOtp(em);
+        }
+      });
+
+      document.getElementById('reset-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const np = document.getElementById('new-pass-input').value.trim();
+        if (np.length < 6) return;
+        const accs = getAccounts();
+        const em = pending.email;
+        const name = accs[em]?.fullName || (OWNER_EMAILS.includes(em) ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
+        accs[em] = { fullName: name, email: em, password: np, updatedAt: Date.now() };
+        saveAccounts(accs);
+        finishLogin(name, em);
+      });
+    });
+  </script>
+</body>
+</html>
