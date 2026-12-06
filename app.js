@@ -1,3 +1,25 @@
+// ==================== ZERO-LAG SCROLL ENGINE (1-FILE FIX) ====================
+(function injectZeroLagCSS() {
+  if (document.getElementById('mawan-zero-lag-css')) return;
+  const st = document.createElement('style');
+  st.id = 'mawan-zero-lag-css';
+  st.textContent = `
+    html, body { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .blueprint-bg, .animate-float-slow, .animate-float-reverse, .animate-spin-slow,
+    .animate-pulse-glow, .whatsapp-pulse, .promo-ribbon, .text-shimmer {
+      animation: none !important;
+    }
+    .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    #scroll-progress { display: none !important; }
+    .card-hover { transition: transform 0.15s ease-out !important; will-change: auto; }
+  `;
+  (document.head || document.documentElement).appendChild(st);
+})();
+
 
     function safeCreateIcons() {
       try {
@@ -517,7 +539,7 @@
       grid.innerHTML = CATEGORIES.map((c, idx) => `
         <button type="button" data-select-cat="${c.id}" style="transition-delay:${idx * 35}ms" class="card-hover reveal reveal-scale group text-right relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="lazy" decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
+            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/25 to-transparent"></div>
             <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-extrabold shadow">${c.badge}</span>
             <div class="absolute bottom-2.5 right-2.5 left-2.5 text-white">
@@ -564,7 +586,7 @@
         return `
           <article class="card-hover rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
             <div class="relative aspect-[4/3] overflow-hidden cursor-pointer" data-quick-view="${p.id}">
-              <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
               <span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-lg bg-navy-900/85 backdrop-blur text-white text-[10px] font-black tracking-wide border border-brand-400/60 shadow">موان التجمع الخامس</span>
               <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full ${tagColor} text-white text-[11px] font-extrabold shadow">${tagLabel}</span>
               <div class="absolute top-3 left-3 flex flex-col gap-1.5">
@@ -614,7 +636,7 @@
       document.getElementById('articles-grid').innerHTML = filtered.map(a => `
         <article class="card-hover reveal rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="lazy" decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+            <img loading="eager" decoding="async" decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
             <button type="button" data-wy-art-img="${a.id}" class="wysiwyg-only absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-brand-500 text-white text-[10px] font-black shadow">🖼️ تغيير الصورة</button>
             <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-navy-900/90 text-white text-[11px] font-bold">${a.category}</span>
           </div>
@@ -700,7 +722,7 @@
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
-            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-brand-500 font-bold mt-0.5">الوحدة: ${p.unit} • تسعيرة يومية</div>
@@ -741,7 +763,7 @@
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 items-center">
-            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">متوفر للتوريد الفوري</div>
@@ -762,7 +784,7 @@
         <div class="grid sm:grid-cols-${Math.min(items.length, 3)} gap-4">
           ${items.map(p => `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-2">
-              <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
+              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
               <div class="font-black text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">${p.catName} • ${p.unit}</div>
               <div class="text-xs font-extrabold text-brand-500">تسعيرة فورية حسب الكمية</div>
@@ -1074,7 +1096,7 @@
       document.getElementById('product-modal-body').innerHTML = `
         <div class="grid sm:grid-cols-2">
           <div class="relative">
-            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
+            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
             <div class="absolute top-3 right-3 left-3 flex items-center justify-between">
               <span class="px-3 py-1 rounded-xl bg-navy-900/90 backdrop-blur text-white text-xs font-black border border-brand-400 shadow-lg">موان التجمع الخامس</span>
             </div>
@@ -1184,13 +1206,20 @@
       }, true);
 
       const topBtn = document.getElementById('scroll-top-btn');
-      const prog = document.getElementById('scroll-progress');
+      let s1Tick = false, lastTopShow = null;
       window.addEventListener('scroll', () => {
-        const docH = document.documentElement.scrollHeight - window.innerHeight;
-        prog.style.width = docH > 0 ? `${Math.min(100, (window.scrollY / docH) * 100)}%` : '0%';
-        if (window.scrollY > 400) { topBtn.classList.remove('hidden'); topBtn.classList.add('flex'); }
-        else { topBtn.classList.add('hidden'); topBtn.classList.remove('flex'); }
-      });
+        if (s1Tick) return;
+        s1Tick = true;
+        requestAnimationFrame(() => {
+          const show = window.scrollY > 400;
+          if (topBtn && show !== lastTopShow) {
+            lastTopShow = show;
+            topBtn.classList.toggle('hidden', !show);
+            topBtn.classList.toggle('flex', show);
+          }
+          s1Tick = false;
+        });
+      }, { passive: true });
       topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
@@ -2251,16 +2280,17 @@
         });
       });
       const sections = ['categories', 'products', 'videos', 'articles', 'reviews', 'calculator', 'maps'];
-      window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach(id => {
-          const sec = document.getElementById(id);
-          if (sec && window.scrollY >= sec.offsetTop - 160) current = id;
-        });
-        if (current) {
-          links.forEach(l => l.classList.toggle('active-nav', l.dataset.navSec === current));
-        }
-      });
+      if ('IntersectionObserver' in window) {
+        const navObs = new IntersectionObserver((entries) => {
+          entries.forEach(en => {
+            if (en.isIntersecting) {
+              const id = en.target.id;
+              links.forEach(l => l.classList.toggle('active-nav', l.dataset.navSec === id));
+            }
+          });
+        }, { rootMargin: '-30% 0px -60% 0px' });
+        sections.forEach(id => { const sec = document.getElementById(id); if (sec) navObs.observe(sec); });
+      }
     }
 
 
@@ -2726,10 +2756,20 @@
       // Floating Calculator Icon appears cleanly on scroll & jumps smoothly to Smart Calculator
       const fCalc = document.getElementById('floating-calc-btn');
       if (fCalc) {
+        let fCalcTick = false, lastCalcShow = null;
         window.addEventListener('scroll', () => {
-          if (window.scrollY > 380) { fCalc.classList.remove('hidden'); fCalc.classList.add('flex'); }
-          else { fCalc.classList.add('hidden'); fCalc.classList.remove('flex'); }
-        });
+          if (fCalcTick) return;
+          fCalcTick = true;
+          requestAnimationFrame(() => {
+            const show = window.scrollY > 380;
+            if (show !== lastCalcShow) {
+              lastCalcShow = show;
+              fCalc.classList.toggle('hidden', !show);
+              fCalc.classList.toggle('flex', show);
+            }
+            fCalcTick = false;
+          });
+        }, { passive: true });
         fCalc.addEventListener('click', () => {
           document.getElementById('calculator').scrollIntoView({ behavior: 'smooth' });
         });
