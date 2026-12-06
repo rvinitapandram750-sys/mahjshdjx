@@ -544,7 +544,7 @@
       showToast(isAdmin ? 'تم تسجيل الدخول كأدمن — أهلاً بك في لوحة الإحصائيات 👑' : `أهلاً بك يا ${name} (عبر ${method}) ✓`);
 
       if (isAdmin) {
-        openAdminDashboard();
+        try { openAdminDashboard(); } catch (e) {}
         return;
       }
       if (state.pendingAction === 'checkout') {
@@ -1630,43 +1630,49 @@
         showToast('أدخل بريدك الإلكتروني وسنرسل لك كود تغيير كلمة المرور ✉️', 'info');
       });
 
-      document.getElementById('otp-email-form')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        showAuthModeErr('');
-        const em = (document.getElementById('otp-email-input')?.value || '').trim().toLowerCase();
-        const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
-        if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
+      function handleDirectAuth(e) {
+        if (e) e.preventDefault();
+        try {
+          showAuthModeErr('');
+          const em = (document.getElementById('otp-email-input')?.value || '').trim().toLowerCase();
+          const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
+          if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
 
-        const accounts = getAccounts();
-        const extraAdmins = getExtraAdmins();
-        const isOwner = isAnyOwnerEmail(em);
+          const accounts = getAccounts();
+          const extraAdmins = getExtraAdmins();
+          const isOwner = isAnyOwnerEmail(em);
 
-        if (authMode === 'forgot') {
-          pendingAuthPayload = { mode: 'forgot', email: em };
-          sendOtpCode(em);
-          return;
-        }
-
-        if (pw.length < 6) { showAuthModeErr('أدخل كلمة مرور 6 أحرف على الأقل.'); return; }
-
-        const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
-        if (acc) {
-          if (acc.password !== pw) {
-            showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
+          if (authMode === 'forgot') {
+            pendingAuthPayload = { mode: 'forgot', email: em };
+            sendOtpCode(em);
             return;
           }
-          const fName = acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
+
+          if (pw.length < 6) { showAuthModeErr('أدخل كلمة مرور 6 أحرف على الأقل.'); return; }
+
+          const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
+          if (acc) {
+            if (acc.password !== pw) {
+              showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
+              return;
+            }
+            const fName = acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
+            completeLogin(fName, em, isOwner);
+            if (isOwner) enableOwnerBar(true);
+            return;
+          }
+
+          const fName = isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0];
+          accounts[em] = { fullName: fName, email: em, password: pw, createdAt: Date.now() };
+          saveAccounts(accounts);
           completeLogin(fName, em, isOwner);
           if (isOwner) enableOwnerBar(true);
-          return;
+        } catch (err) {
+          showAuthModeErr('خطأ في الدخول: ' + (err?.message || err));
         }
-
-        const fName = isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0];
-        accounts[em] = { fullName: fName, email: em, password: pw, createdAt: Date.now() };
-        saveAccounts(accounts);
-        completeLogin(fName, em, isOwner);
-        if (isOwner) enableOwnerBar(true);
-      });
+      }
+      document.getElementById('otp-email-form')?.addEventListener('submit', handleDirectAuth);
+      document.getElementById('send-otp-btn')?.addEventListener('click', handleDirectAuth);
 
             document.getElementById('auth-reset-pass-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
