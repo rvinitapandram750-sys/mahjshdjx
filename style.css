@@ -3,3 +3,83 @@
 /* Failsafe: never allow .reveal sections to remain invisible (blank white screen) */
 @keyframes mawanRevealFailsafe { to { opacity: 1; transform: translateY(0) scale(1); } }
 .reveal { animation: mawanRevealFailsafe 0.5s ease 1.4s forwards; }
+
+
+/* ==================== 10 COLOR PALETTES (7 LIGHT + 3 DARK) ==================== */
+html[data-palette="teal-white"] {
+  --n50: 240 253 250; --n100: 204 251 241; --n600: 15 118 110; --n700: 17 94 89; --n800: 19 78 74; --n900: 15 54 52; --n950: 4 47 46;
+  --b400: 45 212 191; --b500: 13 148 136; --b600: 15 118 110; --b700: 17 94 89;
+}
+html[data-palette="purple-white"] {
+  --n50: 250 245 255; --n100: 243 232 255; --n600: 109 40 217; --n700: 91 33 182; --n800: 76 29 149; --n900: 46 16 101; --n950: 24 8 56;
+  --b400: 167 139 250; --b500: 124 58 237; --b600: 109 40 217; --b700: 91 33 182;
+}
+html[data-palette="copper-cream"] {
+  --n50: 255 251 235; --n100: 254 243 199; --n600: 146 64 14; --n700: 120 53 15; --n800: 92 40 12; --n900: 69 26 3; --n950: 36 14 2;
+  --b400: 245 158 11; --b500: 180 83 9; --b600: 146 64 14; --b700: 120 53 15;
+}
+html[data-palette="charcoal-emerald"] {
+  --n50: 236 253 245; --n100: 209 250 229; --n600: 6 95 70; --n700: 17 24 39; --n800: 12 18 30; --n900: 9 13 22; --n950: 3 7 18;
+  --b400: 52 211 153; --b500: 16 185 129; --b600: 5 150 105; --b700: 4 120 87;
+}
+
+/* ==================== 3 COMPLETE SITE LAYOUT DESIGNS (CLASSIC / ARCHITECTURAL / ROYAL BENTO) ==================== */
+html[data-layout="architectural"] .rounded-3xl { border-radius: 10px !important; }
+html[data-layout="architectural"] .rounded-2xl { border-radius: 8px !important; }
+html[data-layout="architectural"] .card-hover {
+  border-width: 2px !important;
+  box-shadow: 6px 6px 0px rgba(249, 115, 22, 0.28) !important;
+}
+html[data-layout="architectural"] .card-hover:hover {
+  transform: translate(-3px, -5px) !important;
+  box-shadow: 10px 10px 0px rgba(249, 115, 22, 0.45) !important;
+}
+html[data-layout="architectural"] header#main-header {
+  border-bottom: 2px solid rgb(var(--b500)) !important;
+  backdrop-filter: blur(18px) !important;
+}
+html[data-layout="architectural"] h1, html[data-layout="architectural"] h2 {
+  letter-spacing: -0.02em;
+}
+
+html[data-layout="royal-bento"] body {
+  background-image: radial-gradient(circle at 12% 10%, rgba(249, 115, 22, 0.08), transparent 36%), radial-gradient(circle at 88% 85%, rgba(15, 23, 105, 0.10), transparent 40%) !important;
+}
+html[data-layout="royal-bento"] .rounded-3xl { border-radius: 2rem !important; }
+html[data-layout="royal-bento"] .card-hover {
+  background: linear-gradient(145deg, rgba(255,255,255,0.94), rgba(248,250,252,0.88)) !important;
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(249, 115, 22, 0.25) !important;
+  box-shadow: 0 18px 40px -15px rgba(15, 23, 105, 0.16), inset 0 1px 0 rgba(255,255,255,0.8) !important;
+}
+html.dark[data-layout="royal-bento"] .card-hover {
+  background: linear-gradient(145deg, rgba(15,23,42,0.92), rgba(9,13,31,0.95)) !important;
+  border-color: rgba(251, 146, 60, 0.3) !important;
+}
+html[data-layout="royal-bento"] .card-hover:hover {
+  transform: translateY(-8px) scale(1.015) !important;
+  box-shadow: 0 28px 50px -15px rgba(249, 115, 22, 0.3) !important;
+}
+
+/* ==================== 4 PHONE-STYLE SCROLL ANIMATIONS ==================== */
+/* Mode 2: Card Stack Over (كل قسم يطلع فوق اللي قبله عند السحب!) */
+html[data-anim="stack"] main > section {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s ease;
+}
+html[data-anim="stack"] main > section:nth-child(even) { z-index: 2; }
+html[data-anim="stack"] .reveal { opacity: 0; transform: translateY(70px) scale(0.95); }
+html[data-anim="stack"] .reveal.visible {
+  opacity: 1; transform: translateY(0) scale(1);
+  box-shadow: 0 -18px 45px -20px rgba(15, 23, 105, 0.22);
+  border-radius: 28px;
+}
+
+/* Mode 3: 3D Zoom Pop */
+html[data-anim="zoom3d"] .reveal { opacity: 0; transform: perspective(900px) rotateX(10deg) scale(0.88); transition: transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.6s ease; }
+html[data-anim="zoom3d"] .reveal.visible { opacity: 1; transform: perspective(900px) rotateX(0deg) scale(1); }
+
+/* Mode 4: Side Glide */
+html[data-anim="glide"] .reveal { opacity: 0; transform: translateX(-45px); transition: transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.6s ease; }
+html[data-anim="glide"] .reveal.visible { opacity: 1; transform: translateX(0); }

@@ -1276,7 +1276,7 @@
           showOtpFeedback('✓ تم التحقق بنجاح! جارٍ تسجيل دخولك...', true);
           try { localStorage.removeItem('mawan_otp_temp'); } catch (e) {}
           const em = otpState.email.toLowerCase();
-          const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
+          const isOwner = isAnyOwnerEmail(em);
           setTimeout(() => {
             document.getElementById('otp-step-2').classList.add('hidden');
             clearOtpBoxes();
@@ -1388,7 +1388,7 @@
           try {
             const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
             const em = (res.user?.email || '').toLowerCase();
-            const isOwner = OWNER_EMAILS.includes(em);
+            const isOwner = isAnyOwnerEmail(em);
             completeLogin(res.user.displayName || em.split('@')[0], em, isOwner);
             if (isOwner) enableOwnerBar(true);
             return;
@@ -1476,11 +1476,12 @@
         const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
         if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
         const accounts = getAccounts();
-        const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
+        const isOwner = isAnyOwnerEmail(em);
 
         if (authMode === 'login') {
           if (!pw) { showAuthModeErr('أدخل كلمة المرور.'); return; }
-          const acc = accounts[em];
+          const extraAdmins = getExtraAdmins();
+          const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
           if (acc) {
             if (acc.password !== pw) {
               showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
@@ -1530,7 +1531,7 @@
         if (np.length < 6) { showToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
         const em = (pendingAuthPayload?.email || otpState.email || '').toLowerCase();
         const accounts = getAccounts();
-        const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
+        const isOwner = isAnyOwnerEmail(em);
         const existingName = accounts[em]?.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
         accounts[em] = { fullName: existingName, email: em, password: np, updatedAt: Date.now() };
         saveAccounts(accounts);
@@ -2815,23 +2816,38 @@
       wireEnhancedPowerFeatures();
       
     // ==================== PALETTE & THEME ENGINE (6 DESIGNS) ====================
+    const DARK_PALETTES = new Set(['black-blue', 'black-gold', 'charcoal-emerald']);
     function applySitePalette(paletteId, persist = true) {
       const p = paletteId || localStorage.getItem('mawan_site_palette') || 'orange-white';
       document.documentElement.setAttribute('data-palette', p);
-      if (p === 'black-blue' || p === 'black-gold') {
-        state.theme = 'dark';
-      } else if (persist) {
-        state.theme = 'light';
-      }
+      if (DARK_PALETTES.has(p)) state.theme = 'dark';
+      else if (persist) state.theme = 'light';
       applyTheme();
       if (persist) {
         try { localStorage.setItem('mawan_site_palette', p); } catch (e) {}
-        showToast('تم تغيير ألوان وتصميم الموقع بنجاح 🎨', 'success');
+        showToast('تم تغيير ألوان الموقع بنجاح 🎨', 'success');
+      }
+    }
+    function applySiteLayout(layoutId, persist = true) {
+      const l = layoutId || localStorage.getItem('mawan_site_layout') || 'classic';
+      document.documentElement.setAttribute('data-layout', l);
+      if (persist) {
+        try { localStorage.setItem('mawan_site_layout', l); } catch (e) {}
+        showToast('تم تغيير شكل الموقع بالكامل ✨', 'success');
+      }
+    }
+    function applySiteAnim(animId, persist = true) {
+      const a = animId || localStorage.getItem('mawan_site_anim') || 'smooth';
+      document.documentElement.setAttribute('data-anim', a);
+      if (persist) {
+        try { localStorage.setItem('mawan_site_anim', a); } catch (e) {}
+        showToast('تم تفعيل حركة السحب والأنيميشن 📱', 'success');
       }
     }
     try {
-      const savedPal = localStorage.getItem('mawan_site_palette');
-      if (savedPal) document.documentElement.setAttribute('data-palette', savedPal);
+      const sp = localStorage.getItem('mawan_site_palette'); if (sp) document.documentElement.setAttribute('data-palette', sp);
+      const sl = localStorage.getItem('mawan_site_layout'); if (sl) document.documentElement.setAttribute('data-layout', sl);
+      const sa = localStorage.getItem('mawan_site_anim'); if (sa) document.documentElement.setAttribute('data-anim', sa);
     } catch (e) {}
 
     // Per-button debounce handled cleanly without blocking native links
@@ -3283,6 +3299,216 @@
         saveCustomPages(all);
         try { if (fbDb) await fbDb.collection('mawan_live').doc('custom_pages').set(all, { merge: true }); } catch (err) {}
         showToast('✓ تم حفظ ونشر تعديلات الصفحة لجميع الزوار!', 'success');
+      });
+    })();
+
+    
+    // ==================== EXTRA ADMINS MANAGER (Add Gmail + Custom Password) ====================
+    const EXTRA_ADMINS_KEY = 'mawan_extra_admins_v1';
+    function getExtraAdmins() {
+      try { return JSON.parse(localStorage.getItem(EXTRA_ADMINS_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function saveExtraAdmins(obj) {
+      try { localStorage.setItem(EXTRA_ADMINS_KEY, JSON.stringify(obj)); } catch (e) {}
+    }
+    function isAnyOwnerEmail(em) {
+      const e = (em || '').toLowerCase().trim();
+      if (['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(e)) return true;
+      const ex = getExtraAdmins();
+      return Boolean(ex[e]);
+    }
+    (function initExtraAdminsUI() {
+      // Sync extra admins from Firebase Firestore so added admins work on any device
+      setTimeout(() => {
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            fbDb.collection('mawan_live').doc('extra_admins').onSnapshot(doc => {
+              if (doc.exists && doc.data() && doc.data().admins) {
+                saveExtraAdmins(doc.data().admins);
+              }
+            });
+          }
+        } catch (e) {}
+      }, 1500);
+
+      function renderAdminsList() {
+        const listEl = document.getElementById('owner-admins-list');
+        if (!listEl) return;
+        const ex = getExtraAdmins();
+        const entries = Object.entries(ex);
+        if (!entries.length) {
+          listEl.innerHTML = '<div class="text-slate-400 text-center py-2">لا يوجد أدمن إضافيون حالياً.</div>';
+          return;
+        }
+        listEl.innerHTML = entries.map(([em, info]) => `
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-black text-navy-900 dark:text-white truncate" dir="ltr">${em}</div>
+              <div class="text-[11px] text-slate-500" dir="ltr">Password: ${info.password}</div>
+            </div>
+            <button type="button" data-del-admin="${em}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-500 font-extrabold hover:bg-rose-500/25 shrink-0">حذف</button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('bar-admins-btn')?.addEventListener('click', () => {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+        renderAdminsList();
+        openModal('owner-admins-modal');
+      });
+
+      document.getElementById('owner-add-admin-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const em = (document.getElementById('oaa-admin-email')?.value || '').trim().toLowerCase();
+        const pw = (document.getElementById('oaa-admin-pass')?.value || '').trim();
+        if (!em || !em.includes('@') || pw.length < 6) {
+          showToast('أدخل جيميلاً صحيحاً وباسورد 6 أحرف فأكثر', 'error');
+          return;
+        }
+        const ex = getExtraAdmins();
+        ex[em] = { email: em, password: pw, addedAt: Date.now() };
+        saveExtraAdmins(ex);
+        // Also register in local accounts store so login works seamlessly
+        try {
+          const accs = JSON.parse(localStorage.getItem('mawan_registered_accounts_v1') || '{}');
+          accs[em] = { fullName: 'إدارة موان', email: em, password: pw, isAdmin: true, updatedAt: Date.now() };
+          localStorage.setItem('mawan_registered_accounts_v1', JSON.stringify(accs));
+        } catch (err) {}
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            await fbDb.collection('mawan_live').doc('extra_admins').set({ admins: ex }, { merge: true });
+          }
+        } catch (err) {}
+        e.target.reset();
+        renderAdminsList();
+        showToast(`✓ تمت إضافة ${em} كأدمن بكلمة المرور المحددة!`, 'success');
+      });
+
+      document.getElementById('owner-admins-list')?.addEventListener('click', async (e) => {
+        const del = e.target.closest('[data-del-admin]');
+        if (!del) return;
+        const em = del.dataset.delAdmin;
+        const ex = getExtraAdmins();
+        delete ex[em];
+        saveExtraAdmins(ex);
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            await fbDb.collection('mawan_live').doc('extra_admins').set({ admins: ex });
+          }
+        } catch (err) {}
+        renderAdminsList();
+        showToast(`تم حذف الأدمن ${em}`, 'info');
+      });
+    })();
+
+    
+    // ==================== DESIGN STUDIO + 25-CHAR SECRET SITEMAP MANAGER ====================
+    (function initDesignStudioAndSitemap() {
+      document.querySelectorAll('[data-set-layout]').forEach(btn => {
+        btn.addEventListener('click', () => applySiteLayout(btn.dataset.setLayout, true));
+      });
+      document.querySelectorAll('[data-set-anim]').forEach(btn => {
+        btn.addEventListener('click', () => applySiteAnim(btn.dataset.setAnim, true));
+      });
+      document.getElementById('design-publish-fb-btn')?.addEventListener('click', async () => {
+        const payload = {
+          palette: localStorage.getItem('mawan_site_palette') || 'orange-white',
+          layout: localStorage.getItem('mawan_site_layout') || 'classic',
+          anim: localStorage.getItem('mawan_site_anim') || 'smooth'
+        };
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            await fbDb.collection('mawan_live').doc('design_system').set(payload, { merge: true });
+          }
+        } catch (e) {}
+        closeModal('owner-theme-modal');
+        showToast('☁️ تم نشر التصميم الجديد لجميع زوار الموقع!', 'success');
+      });
+      setTimeout(() => {
+        try {
+          if (typeof fbDb !== 'undefined' && fbDb) {
+            fbDb.collection('mawan_live').doc('design_system').onSnapshot(doc => {
+              if (doc.exists && doc.data()) {
+                const d = doc.data();
+                if (d.palette) applySitePalette(d.palette, false);
+                if (d.layout) applySiteLayout(d.layout, false);
+                if (d.anim) applySiteAnim(d.anim, false);
+              }
+            });
+          }
+        } catch (e) {}
+      }, 1500);
+
+      // Sitemap.xml Manager (Unlocked ONLY with 25-char SHA-256 verified Secret Code!)
+      const EXPECTED_HASH = '7f4480d1f94b55682d69b0856c820850e68f97e081355c0b2a4ce0db91e78f5c';
+      async function sha256Hex(str) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      async function loadCurrentSitemap() {
+        const box = document.getElementById('sm-xml-preview');
+        if (!box) return;
+        try {
+          const r = await fetch('/sitemap.xml');
+          if (r.ok) { box.value = await r.text(); return; }
+        } catch (e) {}
+        box.value = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://mawan-eg.com/</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>';
+      }
+      document.getElementById('bar-sitemap-btn')?.addEventListener('click', () => {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+        document.getElementById('sm-gh-repo').value = localStorage.getItem('mawan_gh_repo') || '';
+        document.getElementById('sm-gh-token').value = localStorage.getItem('mawan_gh_token') || '';
+        openModal('owner-sitemap-modal');
+      });
+      document.getElementById('sm-unlock-btn')?.addEventListener('click', async () => {
+        const val = (document.getElementById('sm-secret-input')?.value || '').trim();
+        const h = await sha256Hex(val);
+        if (h === EXPECTED_HASH) {
+          document.getElementById('sm-gate-box')?.classList.add('hidden');
+          document.getElementById('sm-editor-box')?.classList.remove('hidden');
+          await loadCurrentSitemap();
+          showToast('🔓 تم التحقق من الكود السري وفتح محرر sitemap.xml!', 'success');
+        } else {
+          showToast('❌ الكود السري غير صحيح — تأكد من الـ 25 رمزاً.', 'error');
+        }
+      });
+      document.getElementById('sm-add-url-btn')?.addEventListener('click', () => {
+        const inp = document.getElementById('sm-new-url');
+        const box = document.getElementById('sm-xml-preview');
+        let slug = (inp?.value || '').trim().replace(/^\/+/, '');
+        if (!slug || !box) return;
+        const fullUrl = slug.startsWith('http') ? slug : `https://mawan-eg.com/${slug}`;
+        const today = new Date().toISOString().slice(0, 10);
+        const line = `  <url><loc>${fullUrl}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.90</priority></url>`;
+        box.value = box.value.includes('</urlset>') ? box.value.replace('</urlset>', line + '\n</urlset>') : (box.value + '\n' + line);
+        inp.value = '';
+        showToast('✓ تمت إضافة الرابط داخل sitemap.xml', 'success');
+      });
+      document.getElementById('sm-copy-btn')?.addEventListener('click', () => {
+        copyTextSafe(document.getElementById('sm-xml-preview')?.value || '');
+      });
+      document.getElementById('sm-download-btn')?.addEventListener('click', () => {
+        const blob = new Blob([document.getElementById('sm-xml-preview')?.value || ''], { type: 'application/xml' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sitemap.xml'; a.click();
+      });
+      document.getElementById('sm-gh-push-btn')?.addEventListener('click', async () => {
+        const repo = (document.getElementById('sm-gh-repo')?.value || '').trim();
+        const token = (document.getElementById('sm-gh-token')?.value || '').trim();
+        const content = document.getElementById('sm-xml-preview')?.value || '';
+        if (!repo || !token) { showToast('أدخل اسم المستودع والتوكن أولاً', 'error'); return; }
+        localStorage.setItem('mawan_gh_repo', repo);
+        localStorage.setItem('mawan_gh_token', token);
+        try {
+          const apiUrl = `https://api.github.com/repos/${repo}/contents/sitemap.xml`;
+          const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
+          let sha = undefined;
+          const gRes = await fetch(apiUrl, { headers });
+          if (gRes.ok) { const gj = await gRes.json(); sha = gj.sha; }
+          const b64 = btoa(unescape(encodeURIComponent(content)));
+          const pRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify({ message: 'Update sitemap.xml from Mawan Admin', content: b64, sha }) });
+          if (pRes.ok) showToast('🚀 تم رفع sitemap.xml إلى GitHub مباشرة!', 'success');
+          else showToast('تعذّر الرفع على GitHub — تأكد من التوكن وصلاحية Contents', 'error');
+        } catch (err) { showToast('خطأ في الاتصال بـ GitHub API', 'error'); }
       });
     })();
 
