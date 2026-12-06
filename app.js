@@ -156,7 +156,6 @@
     const DEFAULT_PHONES = [
       { id: 'ph1', manager: 'محمود', label: 'محمود — جاردينيا والتجمع الأول', number: '01025967695', intl: '201025967695' },
       { id: 'ph2', manager: 'شعبان', label: 'شعبان — التجمع الخامس (nuigtr)', number: '01033679002', intl: '201033679002' },
-      { id: 'ph3', manager: 'عمرو', label: 'عمرو — موان الطيب', number: '01104412827', intl: '201104412827' },
       { id: 'ph4', manager: 'محمود', label: 'محمود — المبيعات المباشرة', number: '01225909555', intl: '201225909555' },
       { id: 'ph5', manager: 'محمود', label: 'محمود — موان التجمع الخامس', number: '01116111398', intl: '201116111398' }
     ];
@@ -195,17 +194,6 @@
         lat: 30.0158,
         lng: 31.4220,
         mapsUrl: 'https://maps.app.goo.gl/qDJuhs9yTMHVg2Bj6'
-      },
-      {
-        id: 'b4',
-        name: 'موان الطيب',
-        manager: 'عمرو',
-        address: 'موان الطيب — بإدارة / عمرو',
-        phone: '01104412827',
-        rating: 'بإدارة عمرو',
-        lat: 30.0380,
-        lng: 31.3850,
-        mapsUrl: 'https://maps.app.goo.gl/kRq6AdguxvJTNm4n6'
       }
     ];
 
@@ -266,9 +254,9 @@
           if (Array.isArray(parsed.logins)) state.analytics.logins = parsed.logins;
           if (Array.isArray(parsed.orders)) state.analytics.orders = parsed.orders;
         }
-        const ph = localStorage.getItem('mawan_phones_v5');
+        const ph = localStorage.getItem('mawan_phones_v6');
         if (ph) { const p = JSON.parse(ph); if (Array.isArray(p) && p.length) state.phones = p; }
-        const br = localStorage.getItem('mawan_branches_v5');
+        const br = localStorage.getItem('mawan_branches_v6');
         if (br) { const b = JSON.parse(br); if (Array.isArray(b) && b.length) state.branches = b; }
       } catch (e) {}
     }
@@ -280,8 +268,8 @@
         else localStorage.removeItem('mawan_current_user_v3');
         localStorage.setItem('mawan_reviews_v3', JSON.stringify(state.reviews));
         localStorage.setItem('mawan_analytics_v3', JSON.stringify(state.analytics));
-        localStorage.setItem('mawan_phones_v5', JSON.stringify(state.phones));
-        localStorage.setItem('mawan_branches_v5', JSON.stringify(state.branches));
+        localStorage.setItem('mawan_phones_v6', JSON.stringify(state.phones));
+        localStorage.setItem('mawan_branches_v6', JSON.stringify(state.branches));
       } catch (e) {}
     }
 
@@ -369,7 +357,7 @@
         if (saved !== null) {
           slot = parseInt(saved, 10) % wheel.length;
         } else {
-          // Brand-new visitor on a new phone: uniformly distribute across محمود / شعبان / عمرو
+          // Brand-new visitor on a new phone: uniformly distribute across محمود / شعبان
           slot = Math.floor(Math.random() * wheel.length);
         }
         localStorage.setItem('mawan_partner_rr_slot', String((slot + 1) % wheel.length));
@@ -1919,7 +1907,6 @@
       const areaMap = [
         { rx: /جاردينيا|التجمع الاول|التجمع الأول/, name: 'جاردينيا والتجمع الأول', mgr: 'أ/ محمود', phone: '01025967695', map: 'https://maps.app.goo.gl/uyLQ6aBF6EJDGVJQA?g_st=ac' },
         { rx: /nuigtr|شعبان/, name: 'التجمع الخامس (فرع nuigtr)', mgr: 'أ/ شعبان', phone: '01033679002', map: 'https://maps.app.goo.gl/qDJuhs9yTMHVg2Bj6' },
-        { rx: /الطيب|عمرو/, name: 'فرع موان الطيب', mgr: 'أ/ عمرو', phone: '01104412827', map: 'https://maps.app.goo.gl/kRq6AdguxvJTNm4n6' },
         { rx: /التجمع الخامس|التجمع|بيت الوطن|القاهرة الجديدة|القاهره الجديده|الرحاب/, name: 'التجمع الخامس وبيت الوطن والرحاب والقاهرة الجديدة', mgr: 'أ/ محمود', phone: '01116111398', map: 'https://maps.app.goo.gl/VAjThgiiZDBR5k7A8' },
         { rx: /مدينة نصر|مدينه نصر|مصر الجديدة|مصر الجديده|النزهة|النزهه|المعادي/, name: 'مدينة نصر ومصر الجديدة والنزهة والمعادي', mgr: 'أ/ محمود', phone: '01225909555', map: 'https://maps.app.goo.gl/uyLQ6aBF6EJDGVJQA?g_st=ac' }
       ];
@@ -2096,7 +2083,7 @@
           { img: 'logo.webp', cap: 'موان لمواد البناء — من الأساس للتشطيب بالتجمع الخامس وجاردينيا' },
           { img: '101718.webp', cap: 'أسمنت طرة ودرة وبورتلاندي ومقاوم — توريد مباشر للموقع' },
           { img: '101720.webp', cap: 'طوب أحمر وأسمنتي وبلوك أبيض + دهانات وسقالات وتكسير' },
-          { img: '101698.webp', cap: 'تواصل الآن: 01025967695 • 01225909555 • 01033679002 • 01104412827' }
+          { img: '101698.webp', cap: 'تواصل الآن: 01025967695 • 01225909555 • 01033679002' }
         ]
       },
       v_ai3: {
@@ -2115,8 +2102,7 @@
         slides: [
           { img: '101719.webp', cap: 'فرع جاردينيا والتجمع الأول (إدارة أ/ محمود) — 01025967695' },
           { img: '101721.webp', cap: 'فرع موان التجمع الخامس (إدارة أ/ محمود) — 01116111398' },
-          { img: '101708.webp', cap: 'فرع التجمع الخامس nuigtr (إدارة أ/ شعبان) — 01033679002' },
-          { img: '101699.webp', cap: 'فرع موان الطيب (إدارة أ/ عمرو) — 01104412827' }
+          { img: '101708.webp', cap: 'فرع التجمع الخامس nuigtr (إدارة أ/ شعبان) — 01033679002' }
         ]
       },
       v1: { title: 'توريد عربيات الطوب الأحمر — موان التجمع الخامس', ext: 'https://www.facebook.com/share/r/18BJMD24Hd/', slides: [
@@ -2996,7 +2982,7 @@
 
       // 3. Partner Manager & Click Counters
       function getPartnerStats() {
-        try { return JSON.parse(localStorage.getItem('mawan_partner_clicks_v1') || '{"محمود":0,"شعبان":0,"عمرو":0}'); } catch (e) { return { محمود: 0, شعبان: 0, عمرو: 0 }; }
+        try { return JSON.parse(localStorage.getItem('mawan_partner_clicks_v1') || '{"محمود":0,"شعبان":0}'); } catch (e) { return { محمود: 0, شعبان: 0 }; }
       }
       function bumpPartnerClick(mgrName) {
         const st = getPartnerStats();
@@ -3071,7 +3057,7 @@
         showToast(paused[name] ? `تم إيقاف أ/ ${name} مؤقتاً من التوزيع` : `تم تفعيل أ/ ${name} في التوزيع العادل ✓`, 'info');
       });
       document.getElementById('owner-reset-clicks-btn')?.addEventListener('click', () => {
-        try { localStorage.setItem('mawan_partner_clicks_v1', JSON.stringify({ محمود: 0, شعبان: 0, عمرو: 0 })); } catch (e) {}
+        try { localStorage.setItem('mawan_partner_clicks_v1', JSON.stringify({ محمود: 0, شعبان: 0 })); } catch (e) {}
         renderPartnersModal();
         showToast('تم تصفير عداد النقرات ✓', 'info');
       });
@@ -3209,6 +3195,72 @@
         if (t) t.textContent = p.title;
         if (b) b.innerHTML = p.html;
         openModal('legal-policy-modal');
+      });
+    })();
+
+    
+    // ==================== ADMIN LIVE EDITOR FOR about.html & privacy.html ====================
+    (function initCustomPagesEditor() {
+      const PAGES_KEY = 'mawan_custom_pages_v1';
+      function getCustomPages() { try { return JSON.parse(localStorage.getItem(PAGES_KEY) || '{}'); } catch (e) { return {}; } }
+      function saveCustomPages(obj) { try { localStorage.setItem(PAGES_KEY, JSON.stringify(obj)); } catch (e) {} }
+      let activeSlug = 'about';
+      const defaults = {
+        about: {
+          title: 'من نحن — موان لمواد البناء (Mawan EG)',
+          body: 'تأسست موان (Mawan EG) لتوفير مواد البناء الأصلية مباشرة من المصانع والمحاجر المعتمدة (أسمنت طرة والدرة والسويس، حديد عز وبشاي، طوب أحمر وأسمنتي وبلوك أبيض، رمل وزلط وسن، دهانات جوتن وGLC وسايبس، وكيماويات سيتوكس CMB) إلى مواقع البناء في أحياء التجمع الخامس والتجمع الأول وجاردينيا وبيت الوطن ومدينة نصر ومصر الجديدة والرحاب وزهراء المعادي.',
+          links: 'خريطة فرع التجمع الخامس | https://maps.app.goo.gl/VAjThgiiZDBR5k7A8\nصفحة فيسبوك موان | https://www.facebook.com/mawan01225909555',
+          img: 'logo.webp'
+        },
+        privacy: {
+          title: 'سياسة الخصوصية والشحن والاسترجاع — Mawan EG',
+          body: '1. تُستخدم بيانات التواصل (الاسم، البريد، الهاتف، أو موقع التسليم GPS) فقط لتنفيذ طلبات تسعيرة وتوصيل مواد البناء ولا يتم بيعها لأي أطراف خارجية.\n2. يتم التوصيل داخل التجمع الخامس ومدينة نصر ومصر الجديدة والقاهرة الجديدة خلال 1 إلى 3 ساعات، ويحق للعميل المعاينة قبل الدفع والاستبدال الفوري لأي عيب مصنعي.',
+          links: 'تواصل واتساب مباشر | https://wa.me/201025967695',
+          img: ''
+        }
+      };
+      function loadTab(slug) {
+        activeSlug = slug;
+        document.querySelectorAll('.opm-tab').forEach(b => {
+          const on = b.dataset.editPageTab === slug;
+          b.className = 'opm-tab py-2 rounded-xl text-xs font-black ' + (on ? 'bg-brand-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200');
+        });
+        const saved = getCustomPages()[slug] || defaults[slug];
+        const tEl = document.getElementById('opm-title');
+        const bEl = document.getElementById('opm-body');
+        const lEl = document.getElementById('opm-links');
+        const iEl = document.getElementById('opm-img-url');
+        const openA = document.getElementById('opm-page-open-link');
+        if (tEl) tEl.value = saved.title || defaults[slug].title;
+        if (bEl) bEl.value = saved.body || defaults[slug].body;
+        if (lEl) lEl.value = saved.links !== undefined ? saved.links : defaults[slug].links;
+        if (iEl) iEl.value = saved.img || '';
+        if (openA) openA.href = slug === 'about' ? 'about.html' : 'privacy.html';
+      }
+      document.getElementById('bar-pages-btn')?.addEventListener('click', () => {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+        loadTab('about');
+        openModal('owner-pages-modal');
+      });
+      document.querySelectorAll('.opm-tab').forEach(btn => {
+        btn.addEventListener('click', () => loadTab(btn.dataset.editPageTab));
+      });
+      document.getElementById('opm-page-save-btn')?.addEventListener('click', async () => {
+        const all = getCustomPages();
+        let imgVal = (document.getElementById('opm-img-url')?.value || '').trim();
+        const f = document.getElementById('opm-img-file')?.files?.[0];
+        if (f && typeof compressFileToDataUrl === 'function') {
+          imgVal = await compressFileToDataUrl(f, 480);
+        }
+        all[activeSlug] = {
+          title: (document.getElementById('opm-title')?.value || '').trim(),
+          body: (document.getElementById('opm-body')?.value || '').trim(),
+          links: (document.getElementById('opm-links')?.value || '').trim(),
+          img: imgVal
+        };
+        saveCustomPages(all);
+        try { if (fbDb) await fbDb.collection('mawan_live').doc('custom_pages').set(all, { merge: true }); } catch (err) {}
+        showToast('✓ تم حفظ ونشر تعديلات الصفحة لجميع الزوار!', 'success');
       });
     })();
 
