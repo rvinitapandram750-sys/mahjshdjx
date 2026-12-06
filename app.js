@@ -1535,7 +1535,13 @@
             if (code === 'auth/unauthorized-domain') {
               showToast('أضف الدومين mawan-eg.com في Firebase Authorized Domains لتفعيل Google — أو سجّل بالبريد بالأسفل الآن.', 'info');
             } else {
-              showToast('تعذّر فتح نافذة Google المنبثقة — سجّل بالبريد وكلمة المرور بالأسفل.', 'info');
+              try {
+                showToast('جارٍ التحويل لتسجيل Google...', 'info');
+                await fbAuth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
+                return;
+              } catch (e2) {
+                showToast('سجّل بالبريد وكلمة المرور بالأسفل الآن.', 'info');
+              }
             }
           }
         });
@@ -2429,8 +2435,17 @@
           if (d.promo) applyPromoBanner(d.promo.pct, d.promo.text, d.promo.visible);
         }, () => {});
 
+        fbAuth.getRedirectResult().then((res) => {
+          if (res && res.user && res.user.email) {
+            const em = res.user.email.toLowerCase();
+            const isOwner = isAnyOwnerEmail(em);
+            completeLogin(res.user.displayName || em.split('@')[0], em, isOwner);
+            if (isOwner) enableOwnerBar(true);
+          }
+        }).catch(() => {});
+
         fbAuth.onAuthStateChanged((user) => {
-          if (user && OWNER_EMAILS.includes((user.email || '').toLowerCase())) {
+          if (user && isAnyOwnerEmail(user.email || '')) {
             state.currentUser = { name: user.displayName || 'أدمن موان', method: user.email, isAdmin: true };
             updateAuthUI();
             enableOwnerBar(true);
