@@ -1,23 +1,104 @@
-// ==================== ZERO-LAG SCROLL ENGINE (1-FILE FIX) ====================
-(function injectZeroLagCSS() {
-  if (document.getElementById('mawan-zero-lag-css')) return;
-  const st = document.createElement('style');
-  st.id = 'mawan-zero-lag-css';
-  st.textContent = `
-    html, body { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-    .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
-    .blueprint-bg, .animate-float-slow, .animate-float-reverse, .animate-spin-slow,
-    .animate-pulse-glow, .whatsapp-pulse, .promo-ribbon, .text-shimmer {
-      animation: none !important;
-    }
-    .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur {
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-    }
-    #scroll-progress { display: none !important; }
-    .card-hover { transition: transform 0.15s ease-out !important; will-change: auto; }
-  `;
-  (document.head || document.documentElement).appendChild(st);
+// ==================== ZERO-LAG + INSTANT IMAGES + RESPONSIVE DESKTOP/MOBILE ENGINE ====================
+(function injectZeroLagAndResponsive() {
+  if (!document.getElementById('mawan-zero-lag-css')) {
+    const st = document.createElement('style');
+    st.id = 'mawan-zero-lag-css';
+    st.textContent = `
+      html, body { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+      /* Force ALL sections and images to stay painted (never blank white when scrolling up/down!) */
+      main > section, section, article, img {
+        content-visibility: visible !important;
+        contain-intrinsic-size: auto !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+      img {
+        transform: translateZ(0);
+        backface-visibility: hidden;
+        background-color: transparent;
+      }
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .blueprint-bg, .animate-float-slow, .animate-float-reverse, .animate-spin-slow,
+      .animate-pulse-glow, .whatsapp-pulse, .promo-ribbon, .text-shimmer {
+        animation: none !important;
+      }
+      .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #scroll-progress { display: none !important; }
+      .card-hover { transition: transform 0.15s ease-out !important; will-change: auto; }
+
+      /* Widescreen Horizontal Layout for Laptop & Desktop (>= 1024px) */
+      @media (min-width: 1024px) {
+        .max-w-7xl { max-width: 1380px !important; }
+        #products-grid, #articles-grid {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 1.25rem !important;
+        }
+        #hero-main-img {
+          height: 460px !important;
+          object-fit: cover !important;
+        }
+      }
+      /* Tablet Landscape (768px - 1023px) */
+      @media (min-width: 768px) and (max-width: 1023px) {
+        #products-grid, #articles-grid {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // Preload & decode ALL site images immediately at 0ms so nothing is ever white on scroll
+  const ALL_IMAGES = ['101698.webp', '101699.webp', '101700.webp', '101701.webp', '101702.webp', '101703.webp', '101704.webp', '101705.webp', '101706.webp', '101707.webp', '101708.webp', '101709.webp', '101710.webp', '101711.webp', '101712.webp', '101713.webp', '101714.webp', '101715.webp', '101716.webp', '101717.webp', '101718.webp', '101719.webp', '101720.webp', '101721.webp', '98464.webp', '98483.webp', '98484.webp', 'apple-touch-icon-180.png', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'logo.webp', 'watermarked_img_1177450395895628942.webp', 'watermarked_img_15105639999229199943.webp', 'watermarked_img_18372068291501806541.webp', 'watermarked_img_2117906019394908420.webp', 'watermarked_img_2660510666743515110.webp', 'watermarked_img_4674536006591641820.webp', 'watermarked_img_5307522575603119020.webp', 'watermarked_img_9888353129273439361.webp'];
+  const head = document.head || document.documentElement;
+  window.__mawanPreloadedImgs = window.__mawanPreloadedImgs || [];
+  ALL_IMAGES.forEach((src) => {
+    const url = '/' + src.replace(/^\/+/, '');
+    try {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = url;
+      head.appendChild(link);
+    } catch (e) {}
+    const im = new Image();
+    im.decoding = 'sync';
+    im.src = url;
+    if (im.decode) im.decode().catch(() => {});
+    window.__mawanPreloadedImgs.push(im);
+  });
+
+  // Ensure every <img> in DOM uses eager loading & sync decoding (never lazy/blank)
+  function forceAllImagesEager(root) {
+    (root.querySelectorAll ? root.querySelectorAll('img') : []).forEach((img) => {
+      img.setAttribute('loading', 'eager');
+      img.setAttribute('decoding', 'sync');
+      img.loading = 'eager';
+      img.decoding = 'sync';
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => forceAllImagesEager(document));
+  } else {
+    forceAllImagesEager(document);
+  }
+  if ('MutationObserver' in window) {
+    new MutationObserver((muts) => {
+      muts.forEach((m) => m.addedNodes.forEach((n) => {
+        if (n.nodeType === 1) {
+          if (n.tagName === 'IMG') {
+            n.setAttribute('loading', 'eager');
+            n.setAttribute('decoding', 'sync');
+          } else forceAllImagesEager(n);
+        }
+      }));
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();
 
 
