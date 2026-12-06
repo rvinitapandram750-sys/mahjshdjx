@@ -2402,6 +2402,7 @@
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
         fbAuth = firebase.auth();
+        try { fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
         fbDb = firebase.firestore();
 
         // Real-time listener: EVERY visitor automatically receives live updates saved by the Owner!
@@ -2445,10 +2446,13 @@
         }).catch(() => {});
 
         fbAuth.onAuthStateChanged((user) => {
-          if (user && isAnyOwnerEmail(user.email || '')) {
-            state.currentUser = { name: user.displayName || 'أدمن موان', method: user.email, isAdmin: true };
+          if (user && user.email) {
+            const em = user.email.toLowerCase();
+            const isAdmin = isAnyOwnerEmail(em);
+            state.currentUser = { name: user.displayName || (isAdmin ? 'أدمن موان' : em.split('@')[0]), method: em, isAdmin };
+            saveState();
             updateAuthUI();
-            enableOwnerBar(true);
+            if (isAdmin) enableOwnerBar(true);
           }
         });
       } catch (e) {}
