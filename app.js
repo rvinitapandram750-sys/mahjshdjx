@@ -1168,40 +1168,40 @@
 
     // ==================== WIRE ALL EVENTS ====================
     function wireEvents() {
-      document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
         showToast(state.theme === 'dark' ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
       });
 
-      document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
-      document.getElementById('mob-hub-theme').addEventListener('click', () => {
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
+      document.getElementById('mob-hub-theme')?.addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
         showToast(state.theme === 'dark' ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
       });
-      document.getElementById('mob-hub-cart').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderCart(); openModal('cart-drawer'); });
-      document.getElementById('mob-hub-wish').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderWishlist(); openModal('wishlist-drawer'); });
-      document.getElementById('mob-hub-acc').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('account-modal'); });
+      document.getElementById('mob-hub-cart')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderCart(); openModal('cart-drawer'); });
+      document.getElementById('mob-hub-wish')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderWishlist(); openModal('wishlist-drawer'); });
+      document.getElementById('mob-hub-acc')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('account-modal'); });
       document.querySelectorAll('.mobile-nav-link').forEach(a => a.addEventListener('click', () => document.getElementById('mobile-menu').classList.add('hidden')));
 
       ['open-quote-btn', 'hero-quote-btn', 'mobile-quote-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('quote-modal'); });
+        document.getElementById(id)?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('quote-modal'); });
       });
       ['open-cart-btn', 'mob-cart-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => { renderCart(); openModal('cart-drawer'); });
+        document.getElementById(id)?.addEventListener('click', () => { renderCart(); openModal('cart-drawer'); });
       });
-      document.getElementById('open-wishlist-btn').addEventListener('click', () => { renderWishlist(); openModal('wishlist-drawer'); });
+      document.getElementById('open-wishlist-btn')?.addEventListener('click', () => { renderWishlist(); openModal('wishlist-drawer'); });
       ['open-account-btn', 'mob-account-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => openModal('account-modal'));
+        document.getElementById(id)?.addEventListener('click', () => openModal('account-modal'));
       });
 
-      document.getElementById('open-admin-btn').addEventListener('click', openAdminDashboard);
+      document.getElementById('open-admin-btn')?.addEventListener('click', openAdminDashboard);
       ['open-manage-btn', 'contact-manage-btn', 'mobile-manage-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('manage-modal'); });
+        document.getElementById(id)?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('manage-modal'); });
       });
-      document.getElementById('open-compare-btn').addEventListener('click', () => { renderCompare(); openModal('compare-modal'); });
-      document.getElementById('open-payment-btn').addEventListener('click', openPaymentModal);
+      document.getElementById('open-compare-btn')?.addEventListener('click', () => { renderCompare(); openModal('compare-modal'); });
+      document.getElementById('open-payment-btn')?.addEventListener('click', openPaymentModal);
 
       // ==================== EMAILJS EMAIL OTP VERIFICATION ENGINE ====================
       const EMAILJS_PUBLIC_KEY = 'hxOt_7I9SHcJpi-op';
@@ -1469,7 +1469,7 @@
         showToast('أدخل بريدك الإلكتروني وسنرسل لك كود تغيير كلمة المرور ✉️', 'info');
       });
 
-      document.getElementById('otp-email-form').addEventListener('submit', (e) => {
+      document.getElementById('otp-email-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         showAuthModeErr('');
         const em = document.getElementById('otp-email-input').value.trim().toLowerCase();
@@ -1486,17 +1486,17 @@
               showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
               return;
             }
-            completeLogin(acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]), em, isOwner);
-            if (isOwner) enableOwnerBar(true);
+            // Registered account + valid password -> verify via OTP code then log in
+            pendingAuthPayload = { mode: 'login', email: em, password: pw, fullName: acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]) };
+            sendOtpCode(em);
             return;
           }
           if (isOwner) {
-            // First time admin logs in on this device: save & verify via OTP
             pendingAuthPayload = { mode: 'register', email: em, password: pw, fullName: 'أحمد ناصر (الإدارة)' };
             sendOtpCode(em);
             return;
           }
-          showAuthModeErr('هذا البريد غير مسجّل لدينا بعد — اضغط على تبويب "حساب جديد (لأول مرة)" للتسجيل.');
+          showAuthModeErr('❌ نعتذر، هذا البريد الإلكتروني غير مسجّل لدينا — يرجى الضغط على "حساب جديد (لأول مرة)" لإنشاء حسابك أولاً أو الدخول بحساب Google.');
           return;
         }
 
@@ -1571,7 +1571,7 @@
         if (otpState.email) sendOtpCode(otpState.email);
       });
 
-      document.getElementById('otp-change-email-btn').addEventListener('click', () => {
+      document.getElementById('otp-change-email-btn')?.addEventListener('click', () => {
         document.getElementById('otp-step-2').classList.add('hidden');
         document.getElementById('otp-step-1').classList.remove('hidden');
         clearOtpBoxes();
@@ -1605,7 +1605,7 @@
         });
       });
 
-      document.getElementById('otp-paste-btn').addEventListener('click', async () => {
+      document.getElementById('otp-paste-btn')?.addEventListener('click', async () => {
         try {
           const text = await navigator.clipboard.readText();
           const digits = (text || '').replace(/\D/g, '').slice(0, 6);
@@ -1619,7 +1619,7 @@
         }
       });
 
-      document.getElementById('logout-btn').addEventListener('click', () => {
+      document.getElementById('logout-btn')?.addEventListener('click', () => {
         state.currentUser = null;
         updateAuthUI();
         closeModal('account-modal');
@@ -1640,7 +1640,7 @@
         });
       });
 
-      document.getElementById('payment-form').addEventListener('submit', (e) => {
+      document.getElementById('payment-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const itemsText = state.cart.map(i => {
           const p = PRODUCTS.find(x => x.id === i.id);
@@ -1675,7 +1675,7 @@
           });
         });
       });
-      document.getElementById('review-form').addEventListener('submit', (e) => {
+      document.getElementById('review-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!state.currentUser) {
           state.pendingAction = 'review';
@@ -1687,7 +1687,7 @@
       });
 
       // Google CSV Export & Copy
-      document.getElementById('export-google-csv-btn').addEventListener('click', () => {
+      document.getElementById('export-google-csv-btn')?.addEventListener('click', () => {
         const csv = buildGoogleCSV();
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -1700,7 +1700,7 @@
         URL.revokeObjectURL(url);
         showToast('تم تحميل سجل بيانات موان المتوافق مع Google Sheets ✓');
       });
-      document.getElementById('copy-google-data-btn').addEventListener('click', () => copyTextSafe(buildGoogleCSV()));
+      document.getElementById('copy-google-data-btn')?.addEventListener('click', () => copyTextSafe(buildGoogleCSV()));
 
       // Product Tabs, Search, Sort
       document.querySelectorAll('.product-tab').forEach(btn => {
@@ -1713,9 +1713,9 @@
           renderProducts();
         });
       });
-      document.getElementById('product-search').addEventListener('input', e => { state.search = e.target.value; renderProducts(); });
-      document.getElementById('category-filter').addEventListener('change', e => { state.category = e.target.value; renderProducts(); });
-      document.getElementById('sort-filter').addEventListener('change', e => { state.sort = e.target.value; renderProducts(); });
+      document.getElementById('product-search')?.addEventListener('input', e => { state.search = e.target.value; renderProducts(); });
+      document.getElementById('category-filter')?.addEventListener('change', e => { state.category = e.target.value; renderProducts(); });
+      document.getElementById('sort-filter')?.addEventListener('change', e => { state.sort = e.target.value; renderProducts(); });
 
       // Calculator
       document.querySelectorAll('.calc-mode-btn').forEach(btn => {
@@ -1728,11 +1728,11 @@
           renderCalculator();
         });
       });
-      document.getElementById('calc-value').addEventListener('input', renderCalculator);
-      document.getElementById('calc-grade').addEventListener('change', renderCalculator);
+      document.getElementById('calc-value')?.addEventListener('input', renderCalculator);
+      document.getElementById('calc-grade')?.addEventListener('change', renderCalculator);
       // Handled by unified luxury WhatsApp calculator quote button
 
-      document.getElementById('fit-all-map-btn').addEventListener('click', () => {
+      document.getElementById('fit-all-map-btn')?.addEventListener('click', () => {
         if (mapInstance && state.branches.length) mapInstance.fitBounds(state.branches.map(b => [b.lat, b.lng]), { padding: [40, 40], maxZoom: 14 });
       });
 
@@ -1824,17 +1824,17 @@
       });
 
       // Cart WhatsApp
-      document.getElementById('checkout-whatsapp-btn').addEventListener('click', () => {
+      document.getElementById('checkout-whatsapp-btn')?.addEventListener('click', () => {
         if (!state.cart.length) { showToast('السلة فارغة!', 'error'); return; }
         const lines = state.cart.map(i => { const p = PRODUCTS.find(x => x.id === i.id); return p ? `- ${p.name} × ${i.qty}` : ''; }).filter(Boolean).join('\n');
         window.open(`https://wa.me/${getPrimaryPhoneIntl()}?text=${encodeURIComponent('السلام عليكم، أنا جاي من موقع موان التجمع الخامس الإلكتروني 👋 أرغب في طلب:\n' + lines)}`, '_blank', 'noopener');
       });
 
       // Quote & Contact Forms
-      document.getElementById('quote-form').addEventListener('submit', e => {
+      document.getElementById('quote-form')?.addEventListener('submit', e => {
         e.preventDefault(); closeModal('quote-modal'); fireConfetti(); showToast('تم إرسال طلب التسعيرة بنجاح 🎉'); e.target.reset();
       });
-      document.getElementById('qf-wa-btn').addEventListener('click', () => {
+      document.getElementById('qf-wa-btn')?.addEventListener('click', () => {
         const msg = `طلب تسعيرة من: ${document.getElementById('qf-name').value || 'عميل موان'}\nالفرع: ${document.getElementById('qf-branch').value}\nالكميات:\n${document.getElementById('qf-items').value || 'استفسار أسعار اليوم'}`;
         window.open(`https://wa.me/${getPrimaryPhoneIntl()}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
       });
@@ -1855,20 +1855,20 @@
         window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         return target.replace(/^2/, '');
       }
-      document.getElementById('contact-form').addEventListener('submit', e => {
+      document.getElementById('contact-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const routed = sendContactToWhatsApp();
         fireConfetti();
         showToast(`تم تحويل رسالتك فوراً على الرقم ${routed} 🎉`);
         e.target.reset();
       });
-      document.getElementById('cf-whatsapp-btn').addEventListener('click', () => {
+      document.getElementById('cf-whatsapp-btn')?.addEventListener('click', () => {
         const routed = sendContactToWhatsApp();
         showToast(`جارٍ فتح واتساب على الرقم ${routed} ✓`, 'info');
       });
 
       // Manage Numbers & Maps
-      document.getElementById('add-phone-form').addEventListener('submit', e => {
+      document.getElementById('add-phone-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const label = document.getElementById('new-phone-label').value.trim();
         const number = document.getElementById('new-phone-num').value.trim();
@@ -1876,7 +1876,7 @@
         state.phones.push({ id: 'ph_' + Date.now(), label, number, intl: normalizeIntl(number) });
         saveState(); renderPhones(); e.target.reset(); showToast('تمت إضافة الرقم بنجاح ✓');
       });
-      document.getElementById('add-branch-form').addEventListener('submit', e => {
+      document.getElementById('add-branch-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const name = document.getElementById('new-br-name').value.trim();
         const address = document.getElementById('new-br-address').value.trim();
@@ -2392,23 +2392,23 @@
 
 
       // Owner Toolbar buttons
-      document.getElementById('toggle-wysiwyg-btn').addEventListener('click', () => {
+      document.getElementById('toggle-wysiwyg-btn')?.addEventListener('click', () => {
         wysiwygActive = !wysiwygActive;
         document.body.classList.toggle('edit-mode-on', wysiwygActive);
         document.getElementById('wysiwyg-state-lbl').textContent = wysiwygActive ? 'مفعّل' : 'مغلق';
         showToast(wysiwygActive ? 'وضع التعديل المباشر مفعّل — اضغط على أي ✏️ للتعديل' : 'تم إيقاف وضع التعديل (معاينة الزوار)', 'info');
       });
       ['bar-add-prod-btn', 'wysiwyg-add-product-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => openModal('owner-add-product-modal'));
+        document.getElementById(id)?.addEventListener('click', () => openModal('owner-add-product-modal'));
       });
       ['bar-add-art-btn', 'wysiwyg-add-article-btn'].forEach(id => {
-        document.getElementById(id).addEventListener('click', () => openModal('owner-add-article-modal'));
+        document.getElementById(id)?.addEventListener('click', () => openModal('owner-add-article-modal'));
       });
-      document.getElementById('bar-add-map-btn').addEventListener('click', () => openModal('manage-modal'));
-      document.getElementById('bar-sync-fb-btn').addEventListener('click', () => syncLiveToFirebase(true));
+      document.getElementById('bar-add-map-btn')?.addEventListener('click', () => openModal('manage-modal'));
+      document.getElementById('bar-sync-fb-btn')?.addEventListener('click', () => syncLiveToFirebase(true));
 
       // File upload handler for inline image edit -> converts gallery photo to a ready Data URL link + live preview!
-      document.getElementById('wy-file-input').addEventListener('change', async (e) => {
+      document.getElementById('wy-file-input')?.addEventListener('change', async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         uploadedImgDataUrl = await compressFileToDataUrl(f, 520);
@@ -2421,7 +2421,7 @@
       });
 
       // Submit Universal Inline Edit
-      document.getElementById('wysiwyg-form').addEventListener('submit', async (e) => {
+      document.getElementById('wysiwyg-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentWyTarget) return;
         const inputVal = (document.getElementById('wy-val')?.value || '').trim();
@@ -2455,7 +2455,7 @@
       });
 
       // Add New Product Form (Owner)
-      document.getElementById('owner-add-product-form').addEventListener('submit', async (e) => {
+      document.getElementById('owner-add-product-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = document.getElementById('oap-img-file').files?.[0];
         let imgSrc = document.getElementById('oap-img-url').value.trim() || IMG.hero;
@@ -2481,7 +2481,7 @@
       });
 
       // Add New Article Form (Owner)
-      document.getElementById('owner-add-article-form').addEventListener('submit', async (e) => {
+      document.getElementById('owner-add-article-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const txt = document.getElementById('oaa-content').value.trim();
         const grp = document.getElementById('oaa-group').value;
@@ -2545,7 +2545,7 @@
       });
 
       // Hide owner bar on logout
-      document.getElementById('logout-btn').addEventListener('click', () => {
+      document.getElementById('logout-btn')?.addEventListener('click', () => {
         wysiwygActive = false;
         document.body.classList.remove('edit-mode-on');
         document.getElementById('owner-edit-bar').classList.add('hidden');
@@ -2567,6 +2567,28 @@
       _run(renderCalculator);
       _run(updateBadges);
       _run(initMap);
+      
+      // Guaranteed global modal close delegation (X button + backdrop click + Escape key)
+      document.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) {
+          e.preventDefault();
+          closeModal(closeBtn.dataset.closeModal);
+          return;
+        }
+        if (e.target.classList && e.target.classList.contains('drawer-backdrop')) {
+          const m = e.target.closest('.fixed.inset-0');
+          if (m) m.classList.add('hidden');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.fixed.inset-0:not(.hidden)').forEach(m => {
+            if (m.id && m.id !== 'owner-edit-bar') m.classList.add('hidden');
+          });
+        }
+      });
+
       _run(wireEvents);
       _run(initAnimations);
       _run(setupActiveNav);
@@ -2738,7 +2760,7 @@
       // Owner Discount Modal
       const discBtn = document.getElementById('bar-discount-btn');
       if (discBtn) discBtn.addEventListener('click', () => { fabMenu.classList.add('hidden'); openModal('owner-discount-modal'); });
-      document.getElementById('owner-discount-form').addEventListener('submit', async (e) => {
+      document.getElementById('owner-discount-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const pct = document.getElementById('od-percent').value;
         const text = document.getElementById('od-text').value.trim();
@@ -2748,7 +2770,7 @@
         if (fbDb) { try { await fbDb.collection('mawan_live').doc('site_data').set({ promo: { pct, text, visible: true } }, { merge: true }); } catch (err) {} }
         showToast(`تم تفعيل شريط خصم ${pct}% ونشره في الموقع 🎉`);
       });
-      document.getElementById('od-hide-btn').addEventListener('click', async () => {
+      document.getElementById('od-hide-btn')?.addEventListener('click', async () => {
         applyPromoBanner(0, '', false);
         try { localStorage.setItem('mawan_promo_v1', JSON.stringify({ pct: 0, text: '', visible: false })); } catch (err) {}
         closeModal('owner-discount-modal');
@@ -2759,7 +2781,7 @@
       // Owner Site Identity Modal (Site Name + Person Name + Phone)
       const infoBtn = document.getElementById('bar-site-info-btn');
       if (infoBtn) infoBtn.addEventListener('click', () => { fabMenu.classList.add('hidden'); openModal('owner-site-info-modal'); });
-      document.getElementById('owner-site-info-form').addEventListener('submit', async (e) => {
+      document.getElementById('owner-site-info-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const sName = document.getElementById('osi-site-name').value.trim();
         const pName = document.getElementById('osi-person-name').value.trim();
