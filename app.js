@@ -1543,7 +1543,7 @@
             }
             if (code === 'auth/popup-closed-by-user') return;
             fbAuth.signInWithRedirect(provider).catch(() => {
-              showAuthModeErr('تعذّر تسجيل Google على هذا المتصفح — أدخل الجيميل وكلمة المرور بالأسفل للدخول فوراً.');
+              showAuthModeErr(`تعذّر تسجيل Google (${code || 'error'}) — سجّل بالإيميل وكلمة المرور بالأسفل.`);
             });
           });
         });
@@ -2385,7 +2385,7 @@
     // ==================== FIREBASE LIVE SYNC + ON-PAGE WYSIWYG ENGINE ====================
     const FIREBASE_CFG = {
       apiKey: "AIzaSyCeuJTZ6cSIrrmVxnJodVJbWeIAvc5Q3Nc",
-      authDomain: "mawan-app.firebaseapp.com",
+      authDomain: (typeof location !== "undefined" && (location.hostname === "mawan-eg.com" || location.hostname === "www.mawan-eg.com")) ? location.hostname : "mawan-app.firebaseapp.com",
       projectId: "mawan-app",
       storageBucket: "mawan-app.firebasestorage.app",
       messagingSenderId: "210117424050",
