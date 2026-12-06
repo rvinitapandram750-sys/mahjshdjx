@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mawan-eg.com/sitemap.xml
+Sitemap: https://mawan-eg.com/image-sitemap.xml
