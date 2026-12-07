@@ -1108,6 +1108,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         </div>`).join('');
     }
     function initMap() {
+      if (window.MAWAN_VERIFIED_BRANCHES) return;
       if (typeof L === 'undefined') return;
       mapInstance = L.map('mawan-map', { scrollWheelZoom: false }).setView([30.03, 31.40], 12);
       L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
@@ -1118,6 +1119,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     }
 
     function renderBranchesAndMarkers() {
+      if (window.MAWAN_VERIFIED_BRANCHES) return;
       const listEl = document.getElementById('branches-list');
       const quoteSelect = document.getElementById('qf-branch');
       const BRANCH_PHOTOS = { b1: '101714.webp', b2: '101720.webp', b3: '101718.webp' };
