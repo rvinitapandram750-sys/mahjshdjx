@@ -167,3 +167,34 @@ window.MAWAN_VERIFIED_BRANCHES = [
     setTimeout(mountSatelliteMapAndCards, 250);
   }
 })();
+
+// Auto-connect Ahmed Naser CV & new article into index.html with ZERO edits to index.html
+(function connectAhmedNaserAndArticle() {
+  function run() {
+    var f = document.querySelector('footer');
+    if (f && !document.getElementById('mawan-dev-credit-link')) {
+      var wrap = document.createElement('div');
+      wrap.id = 'mawan-dev-credit-link';
+      wrap.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:14px 12px 8px;';
+      wrap.innerHTML =
+        '<a href="/ahmed-naser.html" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 22px;border-radius:18px;border:none;background:linear-gradient(135deg,#1d4ed8 0%,#1e3a8a 100%);color:#ffffff;font-family:Cairo,sans-serif;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 10px 24px -10px rgba(29,78,216,0.55);">' +
+        '<span>منشئ الموقع: أحمد ناصر</span><span style="opacity:0.6;">•</span><span dir="ltr" style="color:#fde68a;font-weight:900;">01227176398</span>' +
+        '</a>' +
+        '<a href="/article-ahmed-naser-alexandria.html" style="display:inline-flex;align-items:center;padding:10px 18px;border-radius:16px;border:none;background:rgba(255,255,255,0.08);color:#e2e8f0;font-family:Cairo,sans-serif;font-size:12px;font-weight:800;text-decoration:none;">مقال المطور والخدمات</a>';
+      f.appendChild(wrap);
+    }
+
+    var artSec = document.getElementById('articles');
+    if (artSec && !document.getElementById('mawan-standalone-articles-bar')) {
+      var bar = document.createElement('div');
+      bar.id = 'mawan-standalone-articles-bar';
+      bar.style.cssText = 'max-width:960px;margin:20px auto 0;padding:14px 18px;border-radius:24px;background:rgba(29,78,216,0.06);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;';
+      bar.innerHTML =
+        '<a href="/article-ahmed-naser-alexandria.html" style="padding:10px 18px;border-radius:16px;background:#1d4ed8;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;">أحمد ناصر: ويب سايتات حسب الطلب وخرائط جوجل</a>' +
+        '<a href="/ahmed-naser.html" style="padding:10px 18px;border-radius:16px;background:#0f1769;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;">السيرة الذاتية لمنشئ الموقع</a>';
+      artSec.appendChild(bar);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
