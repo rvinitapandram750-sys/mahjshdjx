@@ -363,3 +363,11 @@ window.MAWAN_VERIFIED_BRANCHES = [
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyDomPatches);
   else applyDomPatches();
 })();
+(function mawanExtraFix(){
+  var s=document.createElement('style');
+  s.textContent='html.dark header,html.dark #main-header{background:#070b18!important;color:#f8fafc!important;}footer{padding-bottom:130px!important;}';
+  (document.head||document.documentElement).appendChild(s);
+  function fix(){if(document.body)document.body.querySelectorAll('h1,h2,span,p').forEach(function(el){if(el.childNodes.length===1&&el.firstChild.nodeType===3&&el.firstChild.nodeValue.indexOf('الخامش')!==-1)el.firstChild.nodeValue=el.firstChild.nodeValue.replace(/التجمع الخامش/g,'التجمع الخامس');});}
+  setInterval(fix,1200);
+  document.addEventListener('click',function(e){if(e.target.closest('[data-open-policy="return"]')){setTimeout(function(){if(!document.querySelector('.fixed:not(.hidden)[id*="modal"]'))location.href='/privacy.html';},120);}},true);
+})();
