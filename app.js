@@ -1,189 +1,59 @@
-// ==================== GLOBAL ADMIN & OWNER ROLE HELPERS (TOP-LEVEL) ====================
-var EXTRA_ADMINS_KEY = 'mawan_extra_admins_v1';
-function getExtraAdmins() {
-  try { return JSON.parse(localStorage.getItem(EXTRA_ADMINS_KEY) || '{}'); } catch (e) { return {}; }
-}
-function saveExtraAdmins(obj) {
-  try { localStorage.setItem(EXTRA_ADMINS_KEY, JSON.stringify(obj)); } catch (e) {}
-}
-function isAnyOwnerEmail(em) {
-  var e = (em || '').toLowerCase().trim();
-  if (['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].indexOf(e) !== -1) return true;
-  var ex = getExtraAdmins();
-  return Boolean(ex && ex[e]);
-}
-window.getExtraAdmins = getExtraAdmins;
-window.saveExtraAdmins = saveExtraAdmins;
-window.isAnyOwnerEmail = isAnyOwnerEmail;
-
-// ==================== ZERO-LAG + INSTANT IMAGES + RESPONSIVE DESKTOP/MOBILE ENGINE ====================
-(function injectZeroLagAndResponsive() {
-  if (!document.getElementById('mawan-zero-lag-css')) {
-    const st = document.createElement('style');
-    st.id = 'mawan-zero-lag-css';
-    st.textContent = `
-      html, body { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
-      /* Force ALL sections and images to stay painted (never blank white when scrolling up/down!) */
-      main > section, section, article, img {
-        content-visibility: visible !important;
-        contain-intrinsic-size: auto !important;
-        opacity: 1 !important;
-        visibility: visible !important;
-      }
-      img {
-        transform: translateZ(0);
-        backface-visibility: hidden;
-        background-color: transparent;
-      }
-      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
-      .blueprint-bg, .animate-float-slow, .animate-float-reverse, .animate-spin-slow,
-      .animate-pulse-glow, .whatsapp-pulse, .promo-ribbon, .text-shimmer {
-        animation: none !important;
-      }
-      .backdrop-blur-xl, .backdrop-blur-lg, .backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-      }
-      #scroll-progress { display: none !important; }
-      .card-hover { transition: transform 0.15s ease-out !important; will-change: auto; }
-
-      /* Widescreen Horizontal Layout for Laptop & Desktop (>= 1024px) */
-      @media (min-width: 1024px) {
-        .max-w-7xl { max-width: 1380px !important; }
-        #products-grid, #articles-grid {
-          display: grid !important;
-          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-          gap: 1.25rem !important;
-        }
-        #hero-main-img {
-          height: 460px !important;
-          object-fit: cover !important;
-        }
-      }
-      /* Tablet Landscape (768px - 1023px) */
-      @media (min-width: 768px) and (max-width: 1023px) {
-        #products-grid, #articles-grid {
-          display: grid !important;
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
-      }
-    `;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  // Preload & decode ALL site images immediately at 0ms so nothing is ever white on scroll
-  const ALL_IMAGES = ['101698.webp', '101699.webp', '101700.webp', '101701.webp', '101702.webp', '101703.webp', '101704.webp', '101705.webp', '101706.webp', '101707.webp', '101708.webp', '101709.webp', '101710.webp', '101711.webp', '101712.webp', '101713.webp', '101714.webp', '101715.webp', '101716.webp', '101717.webp', '101718.webp', '101719.webp', '101720.webp', '101721.webp', '98464.webp', '98483.webp', '98484.webp', 'apple-touch-icon-180.png', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'logo.webp', 'watermarked_img_1177450395895628942.webp', 'watermarked_img_15105639999229199943.webp', 'watermarked_img_18372068291501806541.webp', 'watermarked_img_2117906019394908420.webp', 'watermarked_img_2660510666743515110.webp', 'watermarked_img_4674536006591641820.webp', 'watermarked_img_5307522575603119020.webp', 'watermarked_img_9888353129273439361.webp'];
-  const head = document.head || document.documentElement;
-  window.__mawanPreloadedImgs = window.__mawanPreloadedImgs || [];
-  ALL_IMAGES.forEach((src) => {
-    const url = '/' + src.replace(/^\/+/, '');
-    try {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'image';
-      link.href = url;
-      head.appendChild(link);
-    } catch (e) {}
-    const im = new Image();
-    im.decoding = 'sync';
-    im.src = url;
-    if (im.decode) im.decode().catch(() => {});
-    window.__mawanPreloadedImgs.push(im);
-  });
-
-  // Ensure every <img> in DOM uses eager loading & sync decoding (never lazy/blank)
-  function forceAllImagesEager(root) {
-    (root.querySelectorAll ? root.querySelectorAll('img') : []).forEach((img) => {
-      img.setAttribute('loading', 'eager');
-      img.setAttribute('decoding', 'sync');
-      img.loading = 'eager';
-      img.decoding = 'sync';
-    });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => forceAllImagesEager(document));
-  } else {
-    forceAllImagesEager(document);
-  }
-  if ('MutationObserver' in window) {
-    new MutationObserver((muts) => {
-      muts.forEach((m) => m.addedNodes.forEach((n) => {
-        if (n.nodeType === 1) {
-          if (n.tagName === 'IMG') {
-            n.setAttribute('loading', 'eager');
-            n.setAttribute('decoding', 'sync');
-          } else forceAllImagesEager(n);
-        }
-      }));
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  }
-})();
-
-
-    function safeCreateIcons() {
-      try {
-        if (typeof lucide !== 'undefined' && lucide.createIcons) {
-          lucide.createIcons();
-        }
-      } catch (e) {}
-    }
-
 // ==================== REAL AUTHENTIC MAWAN PHOTOS (USER UPLOADED) ====================
     const IMG = {
-      hero: "101714.webp",
-      tourah_stack: "101718.webp",
-      tourah_bag: "98483.webp",
-      cement_blue: "101710.webp",
-      cement_red: "101711.webp",
-      saveto: "101713.webp",
-      cetox_cmb: "101698.webp",
-      rebar_yard: "101715.webp",
-      brick_truck_1: "98484.webp",
-      brick_truck_2: "98464.webp",
-      red_bricks: "101709.webp",
-      cement_bricks: "101712.webp",
-      white_block: "101721.webp",
-      mawan_hollow: "watermarked_img_5307522575603119020.webp",
-      mawan_concrete_all: "watermarked_img_18372068291501806541.webp",
-      mosaic_white: "101699.webp",
-      mosaic_pink: "101700.webp",
-      mosaic_grey: "101703.webp",
-      mosaic_board: "101701.webp",
-      interlock_colors: "101702.webp",
-      interlock_hex: "101704.webp",
-      interlock_walk: "101705.webp",
-      interlock_bw: "101706.webp",
-      kerbstones: "101708.webp",
-      precast_blocks: "101707.webp",
-      sen_mounds: "101716.webp",
-      cat_loader: "101717.webp",
-      site_beit_watan: "101720.webp",
-      site_building: "101719.webp",
+      hero: "assets/images/101714.webp",
+      tourah_stack: "assets/images/101718.webp",
+      tourah_bag: "assets/images/98483.webp",
+      cement_blue: "assets/images/101710.webp",
+      cement_red: "assets/images/101711.webp",
+      saveto: "assets/images/101713.webp",
+      cetox_cmb: "assets/images/101698.webp",
+      rebar_yard: "assets/images/101715.webp",
+      brick_truck_1: "assets/images/98484.webp",
+      brick_truck_2: "assets/images/98464.webp",
+      red_bricks: "assets/images/101709.webp",
+      cement_bricks: "assets/images/101712.webp",
+      white_block: "assets/images/101721.webp",
+      mawan_hollow: "assets/images/watermarked_img_5307522575603119020.webp",
+      mawan_concrete_all: "assets/images/watermarked_img_18372068291501806541.webp",
+      mosaic_white: "assets/images/101699.webp",
+      mosaic_pink: "assets/images/101700.webp",
+      mosaic_grey: "assets/images/101703.webp",
+      mosaic_board: "assets/images/101701.webp",
+      interlock_colors: "assets/images/101702.webp",
+      interlock_hex: "assets/images/101704.webp",
+      interlock_walk: "assets/images/101705.webp",
+      interlock_bw: "assets/images/101706.webp",
+      kerbstones: "assets/images/101708.webp",
+      precast_blocks: "assets/images/101707.webp",
+      sen_mounds: "assets/images/101716.webp",
+      cat_loader: "assets/images/101717.webp",
+      site_beit_watan: "assets/images/101720.webp",
+      site_building: "assets/images/101719.webp",
       // Compatibility aliases for articles & reels
-      cement_dora: "101718.webp",
-      red_brick_truck: "98484.webp",
-      red_brick_pallet: "watermarked_img_5307522575603119020.webp",
-      cement_brick: "101712.webp",
-      sand_truck: "101716.webp",
-      sen_dolomite: "101716.webp",
-      demolition: "101717.webp",
-      steel_rebar: "101715.webp",
-      steel_wire: "101715.webp",
-      paint: "watermarked_img_4674536006591641820.webp",
-      paint_putty: "watermarked_img_2117906019394908420.webp",
-      painting_tools: "watermarked_img_1177450395895628942.webp",
-      scaffolding_img: "watermarked_img_2660510666743515110.webp",
-      tools_rent: "watermarked_img_15105639999229199943.webp",
-      waterproofing: "101698.webp",
-      plumbing: "101704.webp",
-      electrical: "101720.webp",
-      gypsum_board: "101721.webp",
-      gypsum_powder: "101713.webp",
-      porcelain: "101701.webp",
-      ceramic_styles: "101699.webp",
-      scaffolding: "101719.webp",
-      tools: "101717.webp",
-      mortar: "101713.webp"
+      cement_dora: "assets/images/101718.webp",
+      red_brick_truck: "assets/images/98484.webp",
+      red_brick_pallet: "assets/images/watermarked_img_5307522575603119020.webp",
+      cement_brick: "assets/images/101712.webp",
+      sand_truck: "assets/images/101716.webp",
+      sen_dolomite: "assets/images/101716.webp",
+      demolition: "assets/images/101717.webp",
+      steel_rebar: "assets/images/101715.webp",
+      steel_wire: "assets/images/101715.webp",
+      paint: "assets/images/watermarked_img_4674536006591641820.webp",
+      paint_putty: "assets/images/watermarked_img_2117906019394908420.webp",
+      painting_tools: "assets/images/watermarked_img_1177450395895628942.webp",
+      scaffolding_img: "assets/images/watermarked_img_2660510666743515110.webp",
+      tools_rent: "assets/images/watermarked_img_15105639999229199943.webp",
+      waterproofing: "assets/images/101698.webp",
+      plumbing: "assets/images/101704.webp",
+      electrical: "assets/images/101720.webp",
+      gypsum_board: "assets/images/101721.webp",
+      gypsum_powder: "assets/images/101713.webp",
+      porcelain: "assets/images/101701.webp",
+      ceramic_styles: "assets/images/101699.webp",
+      scaffolding: "assets/images/101719.webp",
+      tools: "assets/images/101717.webp",
+      mortar: "assets/images/101713.webp"
     };
 
     const CATEGORIES = [
@@ -264,13 +134,6 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       { id: 'a22', group: 'تجهيز', title: 'دليل تأجير السقالات المعدنية: كيف تختار الشدة الآمنة لموقعك؟', category: 'تأجير السقالات', readTime: '3 دقائق', img: IMG.scaffolding_img, excerpt: 'الفرق بين سقالة الشباك والكوبلوك ومتى يكون الإيجار أوفر من الشراء؟', content: 'تأجير السقالات المعدنية المجلفنة والجاكات التلسكوبية يوفر عليك تكلفة التخزين والصيانة ويضمن سلامة الصنايعية في أعمال المحارة والدهانات والواجهات.' },
       { id: 'a23', group: 'تجهيز', title: 'أهم معدات البناء والتكسير المتاحة للإيجار اليومي للمقاولين', category: 'تأجير المعدات', readTime: '3 دقائق', img: IMG.tools_rent, excerpt: 'كيف يوفر تأجير الهيلتي والهزاز والخلاطة وقت التنفيذ في الموقع؟', content: 'تأجير معدات مجهزة مثل الهيلتي والهزاز الميكانيكي للخرسانة يرفع جودة الصب ويمنع التعشيش ويسرّع أعمال التكسير والترميم بأقل تكلفة.' },
       { id: 'a24', group: 'تأسيس', title: 'كيف تحسب كمية الدهانات والمعجون والسيلر لشقتك بدقة؟', category: 'الدهانات والنقاشة', readTime: '3 دقائق', img: IMG.paint_putty, excerpt: 'المعادلة الهندسية البسيطة لمعرفة عدد بستلات البلاستيك والمعجون قبل الشراء.', content: 'مساحة الحوائط والأسقف تساوي تقريباً 3 أضعاف مساحة أرضية الشقة؛ وكل بستلة بلاستيك 15 لتر تغطي في المتوسط 60 إلى 70 متراً مربعاً على وشين بعد تأسيس السيلر والمعجون.' }
-,
-      { id: 'a25', group: 'تأسيس', title: 'دليل حساب كميات الخرسانة والأسمنت بدقة في التجمع الخامس', category: 'الأسمنت والخرسانة', readTime: '4 دقائق', img: '101718.webp', excerpt: 'كيف تحسب عدد شكاير الأسمنت ومتر الرمل والسن لكل متر مكعب خرسانة مسلحة وعادية بدون هالك زائد.', content: 'لحساب الخرسانة المسلحة القياسية نستخدم 7 شكاير أسمنت (350 كجم) + 0.4 م³ رمل حرش + 0.8 م³ سن خرساني لكل متر مكعب، مع إضافة 5% نسبة أمان. تواصل مع فروع موان بالتجمع الخامس ومدينة نصر ومصر الجديدة لتوريد الكمية الدقيقة فوراً.' },
-      { id: 'a26', group: 'تأسيس', title: 'الفرق بين الطوب الأحمر الطفلي والبلوك الأبيض الخفيف في العزل', category: 'الطوب والمباني', readTime: '5 دقائق', img: '101721.webp', excerpt: 'متى تختار الطوب الأحمر الطفلي ومتى يكون البلوك الأبيض الخفيف أفضل لعزل الحرارة وتخفيف الأحمال؟', content: 'يتميز البلوك الأبيض الخفيف بعزل حراري وصوتي ممتاز وخفة وزن على الأسقف مما يجعله مثالياً لعمارات بيت الوطن والتجمع الخامس، بينما يتفوق الطوب الأحمر الطفلي في التماسك السريع مع المحارة والتكلفة الاقتصادية.' },
-      { id: 'a27', group: 'تشطيب', title: 'أفضل نظام تأسيس ودهانات للشقق باستخدام جوتن وGLC وسايبس', category: 'الدهانات والنقاشة', readTime: '4 دقائق', img: '101698.webp', excerpt: 'خطوات تأسيس المحارة بالسيلر المائي و3 سكاكين معجون أكريليك ووشين بلاستيك قابل للغسيل.', content: 'للحصول على حوائط ناعمة تدوم سنوات، ابدأ بتنظيف المحارة ثم وش سيلر مائي عازل، يليه 3 سكاكين معجون أكريليك مع صنفرة ناعمة، وأخيراً وشين بلاستيك مط أو نصف لامع من جوتن أو GLC أو سايبس.' },
-      { id: 'a28', group: 'تشطيب', title: 'كيف تمنع تطبيل السيراميك والبورسلين باستخدام لاصق سيتوكس CMB', category: 'كيماويات البناء', readTime: '3 دقائق', img: '101698.webp', excerpt: 'لماذا ينصح المهندسون بلاصق سيتوكس المرن للبورسلين والسيراميك المقاسات الكبيرة في المطابخ والحمامات؟', content: 'البورسلين قليل الامتصاص للماء، لذا فإن استخدام المونة التقليدية قد يسبب تطبيلاً أو انفصالاً مع الوقت. لاصق سيتوكس (CMB) يوفر قوة التصاق عالية ويمنع التسرب تحت البلاط.' },
-      { id: 'a29', group: 'تأسيس', title: 'قواعد السلامة عند تأجير السقالات المعدنية للواجهات والأدوار العليا', category: 'السقالات والمعدات', readTime: '3 دقائق', img: '101720.webp', excerpt: 'أهم شروط تثبيت الشدات المعدنية والجاكات وفحص الأرضية قبل بدء أعمال المحارة والدهانات.', content: 'تأكد دائماً من استواء الأرضية تحت قواعد السقالات، وربط القوائم بالمقصات العرضية، واستخدام ألواح مشاية سليمة. يوفر موان سقالات مجلفنة ومعدات معتمدة بتوصيل فوري للموقع.' },
-      { id: 'a30', group: 'تأسيس', title: 'كيف تجهّز موقع البناء وتنظم نقلات الرمل والسن والزلط بدون تعطيل', category: 'التخطيط والتوريد', readTime: '4 دقائق', img: '101719.webp', excerpt: 'نصائح عملية لتنظيم التشوين داخل كمبوندات التجمع الخامس وبيت الوطن وجاردينيا ومدينة نصر.', content: 'تنظيم مواعيد وصول نقلات الطوب والأسمنت والرمل والسن يمنع تكدس التشوينات ويحفظ الأسمنت من الرطوبة. يمكنك حجز مواعيد التوريد المسبقة عبر فروع موان الأربعة ليصلك كل صنف في موعده المحدد.' }
     ];
 
     // EXACT Verified Team Phone Numbers (Mahmoud, Shaban, Amr — Fair Round-Robin Distribution)
@@ -375,9 +238,9 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           if (Array.isArray(parsed.logins)) state.analytics.logins = parsed.logins;
           if (Array.isArray(parsed.orders)) state.analytics.orders = parsed.orders;
         }
-        const ph = localStorage.getItem('mawan_phones_v6');
+        const ph = localStorage.getItem('mawan_phones_v5');
         if (ph) { const p = JSON.parse(ph); if (Array.isArray(p) && p.length) state.phones = p; }
-        const br = localStorage.getItem('mawan_branches_v6');
+        const br = localStorage.getItem('mawan_branches_v5');
         if (br) { const b = JSON.parse(br); if (Array.isArray(b) && b.length) state.branches = b; }
       } catch (e) {}
     }
@@ -389,8 +252,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         else localStorage.removeItem('mawan_current_user_v3');
         localStorage.setItem('mawan_reviews_v3', JSON.stringify(state.reviews));
         localStorage.setItem('mawan_analytics_v3', JSON.stringify(state.analytics));
-        localStorage.setItem('mawan_phones_v6', JSON.stringify(state.phones));
-        localStorage.setItem('mawan_branches_v6', JSON.stringify(state.branches));
+        localStorage.setItem('mawan_phones_v5', JSON.stringify(state.phones));
+        localStorage.setItem('mawan_branches_v5', JSON.stringify(state.branches));
       } catch (e) {}
     }
 
@@ -531,38 +394,49 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     // ==================== AUTH & LOGIN GATE ====================
     function updateAuthUI() {
       const navLabel = document.getElementById('nav-user-label');
+      const mobAccLbl = document.querySelector('#mob-hub-acc span');
       const adminBtn = document.getElementById('open-admin-btn');
       const banner = document.getElementById('logged-in-banner');
       if (state.currentUser) {
-        navLabel.textContent = state.currentUser.name.split(' ')[0];
-        banner.classList.remove('hidden');
-        document.getElementById('logged-in-name').textContent = `مرحباً، ${state.currentUser.name}`;
-        document.getElementById('logged-in-method').textContent = `مسجّل عبر: ${state.currentUser.method}`;
-        if (state.currentUser.isAdmin) {
+        const firstName = state.currentUser.name.split(' ')[0];
+        if (navLabel) navLabel.textContent = firstName + ' ✓';
+        if (mobAccLbl) mobAccLbl.textContent = firstName + ' ✓';
+        if (banner) banner.classList.remove('hidden');
+        const ln = document.getElementById('logged-in-name');
+        const lm = document.getElementById('logged-in-method');
+        if (ln) ln.textContent = `مرحباً، ${state.currentUser.name}`;
+        if (lm) lm.textContent = `مسجّل عبر: ${state.currentUser.method}`;
+        if (state.currentUser.isAdmin && adminBtn) {
           adminBtn.classList.remove('hidden');
           adminBtn.classList.add('inline-flex');
-        } else {
+        } else if (adminBtn) {
           adminBtn.classList.add('hidden');
           adminBtn.classList.remove('inline-flex');
         }
       } else {
-        navLabel.textContent = 'دخول';
-        banner.classList.add('hidden');
-        adminBtn.classList.add('hidden');
-        adminBtn.classList.remove('inline-flex');
+        if (navLabel) navLabel.textContent = 'دخول';
+        if (mobAccLbl) mobAccLbl.textContent = 'حسابي';
+        if (banner) banner.classList.add('hidden');
+        if (adminBtn) {
+          adminBtn.classList.add('hidden');
+          adminBtn.classList.remove('inline-flex');
+        }
       }
     }
 
     function completeLogin(name, method, isAdmin = false) {
       state.currentUser = { name, method, isAdmin };
-      state.analytics.logins.unshift({ name, method: isAdmin ? 'Admin' : method, time: nowTimeStr() });
+      const loginEntry = { name, method: isAdmin ? 'Admin' : method, time: nowTimeStr() };
+      state.analytics.logins.unshift(loginEntry);
+      if (typeof syncLoginToCloud === 'function') syncLoginToCloud(loginEntry);
       saveState();
       updateAuthUI();
+      if (isAdmin && typeof enableOwnerBar === 'function') enableOwnerBar(true);
       closeModal('account-modal');
       showToast(isAdmin ? 'تم تسجيل الدخول كأدمن — أهلاً بك في لوحة الإحصائيات 👑' : `أهلاً بك يا ${name} (عبر ${method}) ✓`);
 
       if (isAdmin) {
-        try { openAdminDashboard(); } catch (e) {}
+        openAdminDashboard();
         return;
       }
       if (state.pendingAction === 'checkout') {
@@ -620,7 +494,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         </div>
       `).join('');
 
-      safeCreateIcons();
+      lucide.createIcons();
     }
 
     // ==================== RENDER CATEGORIES, PRODUCTS, ARTICLES, REVIEWS ====================
@@ -638,7 +512,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       grid.innerHTML = CATEGORIES.map((c, idx) => `
         <button type="button" data-select-cat="${c.id}" style="transition-delay:${idx * 35}ms" class="card-hover reveal reveal-scale group text-right relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
+            <img decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/25 to-transparent"></div>
             <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-extrabold shadow">${c.badge}</span>
             <div class="absolute bottom-2.5 right-2.5 left-2.5 text-white">
@@ -685,7 +559,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         return `
           <article class="card-hover rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
             <div class="relative aspect-[4/3] overflow-hidden cursor-pointer" data-quick-view="${p.id}">
-              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+              <img decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
               <span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-lg bg-navy-900/85 backdrop-blur text-white text-[10px] font-black tracking-wide border border-brand-400/60 shadow">موان التجمع الخامس</span>
               <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full ${tagColor} text-white text-[11px] font-extrabold shadow">${tagLabel}</span>
               <div class="absolute top-3 left-3 flex flex-col gap-1.5">
@@ -727,15 +601,17 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
             </div>
           </article>`;
       }).join('');
-      safeCreateIcons();
+      lucide.createIcons();
     }
 
     function renderArticles(group = 'all') {
+      const allBtn = document.querySelector('.art-filter-btn[data-art-cat="all"]');
+      if (allBtn) allBtn.textContent = `كل المقالات (${ARTICLES.length})`;
       const filtered = group === 'all' ? ARTICLES : ARTICLES.filter(a => a.group === group);
       document.getElementById('articles-grid').innerHTML = filtered.map(a => `
-        <article class="card-hover reveal rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+        <article class="card-hover rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+            <img decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
             <button type="button" data-wy-art-img="${a.id}" class="wysiwyg-only absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-brand-500 text-white text-[10px] font-black shadow">🖼️ تغيير الصورة</button>
             <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-navy-900/90 text-white text-[11px] font-bold">${a.category}</span>
           </div>
@@ -821,7 +697,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-brand-500 font-bold mt-0.5">الوحدة: ${p.unit} • تسعيرة يومية</div>
@@ -862,7 +738,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 items-center">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">متوفر للتوريد الفوري</div>
@@ -883,7 +759,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         <div class="grid sm:grid-cols-${Math.min(items.length, 3)} gap-4">
           ${items.map(p => `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-2">
-              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
+              <img decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
               <div class="font-black text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">${p.catName} • ${p.unit}</div>
               <div class="text-xs font-extrabold text-brand-500">تسعيرة فورية حسب الكمية</div>
@@ -902,13 +778,21 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.getElementById('kpi-orders').textContent = state.analytics.orders.length;
       updateSessionTimerUI();
 
-      document.getElementById('admin-logins-table').innerHTML = state.analytics.logins.map(l => `
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
+      const regAccs = (() => { try { return Object.values(JSON.parse(localStorage.getItem('mawan_registered_accounts_v1') || '{}')); } catch (e) { return []; } })();
+      const loginRows = state.analytics.logins.map(l => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
           <span class="font-bold">${l.name}</span>
-          <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold">${l.method}</span>
-          <span class="text-slate-400" dir="ltr">${l.time}</span>
+          <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-[11px]">${l.method}</span>
+          <span class="text-slate-400 text-[11px]" dir="ltr">${l.time}</span>
         </div>
       `).join('');
+      const accRows = regAccs.length ? `<div class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] font-black text-emerald-600 dark:text-emerald-400">الحسابات المسجّلة (${regAccs.length}):</div>` + regAccs.map(a => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[11px]">
+          <span class="font-bold">${a.fullName || a.email}</span>
+          <span class="text-slate-500 dark:text-slate-300" dir="ltr">${a.email}</span>
+        </div>
+      `).join('') : '';
+      document.getElementById('admin-logins-table').innerHTML = (loginRows || '<div class="text-center text-slate-400 py-3">لا توجد عمليات دخول مسجّلة بعد</div>') + accRows;
 
       document.getElementById('admin-orders-table').innerHTML = state.analytics.orders.map(o => `
         <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-1">
@@ -1108,7 +992,6 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         </div>`).join('');
     }
     function initMap() {
-      if (window.MAWAN_VERIFIED_BRANCHES) return;
       if (typeof L === 'undefined') return;
       mapInstance = L.map('mawan-map', { scrollWheelZoom: false }).setView([30.03, 31.40], 12);
       L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
@@ -1119,36 +1002,32 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     }
 
     function renderBranchesAndMarkers() {
-      if (window.MAWAN_VERIFIED_BRANCHES) return;
       const listEl = document.getElementById('branches-list');
       const quoteSelect = document.getElementById('qf-branch');
-      const BRANCH_PHOTOS = { b1: '101714.webp', b2: '101720.webp', b3: '101718.webp' };
-      listEl.innerHTML = state.branches.map((b, idxB) => {
+      listEl.innerHTML = state.branches.map(b => {
         const active = b.id === state.activeBranchId;
         const phoneIntl = normalizeIntl(b.phone || state.phones[0].number);
-        const photo = b.img || BRANCH_PHOTOS[b.id] || ['101714.webp', '101720.webp', '101718.webp'][idxB % 3];
         return `
-          <div data-branch-card="${b.id}" class="cursor-pointer rounded-2xl overflow-hidden border-2 transition-all ${active ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 shadow-md' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/50'}">
-            <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="block relative h-36 w-full overflow-hidden group">
-              <img src="${photo}" alt="${b.name}" loading="eager" decoding="sync" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-              <div class="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/20 to-transparent"></div>
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-brand-500 text-white text-[11px] font-black shadow inline-flex items-center gap-1">📍 افتح على الخريطة</span>
-              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-navy-900/90 text-amber-300 text-[11px] font-bold">${b.rating}</span>
-              <div class="absolute bottom-2 right-3 left-3 text-white font-black text-sm truncate">${b.name}</div>
-            </a>
-            <div class="p-3.5">
-              <p class="text-xs text-slate-600 dark:text-slate-400">${b.address}</p>
-              <div class="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800">
-                <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-brand-500 text-white text-xs font-bold inline-flex items-center gap-1">
-                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> خرائط جوجل
-                </a>
-                <a href="tel:+${phoneIntl}" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center gap-1">
-                  <i data-lucide="phone" class="w-3.5 h-3.5"></i> ${b.phone}
-                </a>
-                <a href="https://wa.me/${phoneIntl}?text=السلام%20عليكم%20ورحمة%20الله%20وبركاته%20%F0%9F%91%8B%0Aأنا%20جاي%20من%20موقع%20موان%20التجمع%20الخامس%20الإلكتروني%20(موان%20لمواد%20البناء).%0Aأريد%20الاستفسار%20عن%20أسعار%20اليوم%20والتوصيل%20للموقع." target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1">
-                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
-                </a>
+          <div data-branch-card="${b.id}" class="cursor-pointer p-4 rounded-2xl border-2 transition-all ${active ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 shadow-md' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-navy-950 hover:border-brand-500/50'}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-black text-base text-navy-900 dark:text-white flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-brand-500 shrink-0"></i>${b.name}
+                </h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${b.address}</p>
               </div>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-bold shrink-0">${b.rating}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+              <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-brand-500 text-white text-xs font-bold inline-flex items-center gap-1">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> خرائط جوجل
+              </a>
+              <a href="tel:+${phoneIntl}" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center gap-1">
+                <i data-lucide="phone" class="w-3.5 h-3.5"></i> ${b.phone}
+              </a>
+              <a href="https://wa.me/${phoneIntl}?text=السلام%20عليكم%20ورحمة%20الله%20وبركاته%20%F0%9F%91%8B%0Aأنا%20جاي%20من%20موقع%20موان%20التجمع%20الخامس%20الإلكتروني%20(موان%20لمواد%20البناء).%0Aأريد%20الاستفسار%20عن%20أسعار%20اليوم%20والتوصيل%20للموقع." target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
+              </a>
             </div>
           </div>`;
       }).join('');
@@ -1183,19 +1062,84 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       if (activeB) {
         const titleEl = document.getElementById('active-map-title');
         const linkEl = document.getElementById('open-active-map-direct');
-        const gmapIframe = document.getElementById('mawan-gmap-iframe');
         if (titleEl) titleEl.textContent = `${activeB.name} — ${activeB.address}`;
         if (linkEl) linkEl.href = activeB.mapsUrl;
-        if (gmapIframe && activeB.lat && activeB.lng) {
-          gmapIframe.src = `https://maps.google.com/maps?q=${activeB.lat},${activeB.lng}&z=15&output=embed&hl=ar`;
-        }
       }
-      safeCreateIcons();
+      lucide.createIcons();
     }
 
     // ==================== MODALS & ANIMATIONS ====================
-    function openModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); safeCreateIcons(); }
-    function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
+    const __openModalStack = [];
+    let __closingFromPop = false;
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (!__openModalStack.includes(id)) {
+        __openModalStack.push(id);
+        try { history.pushState({ mawanModal: id }, '', location.href); } catch (e) {}
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const wasOpen = !el.classList.contains('hidden');
+      el.classList.add('hidden');
+      const idx = __openModalStack.lastIndexOf(id);
+      if (idx !== -1) __openModalStack.splice(idx, 1);
+      if (wasOpen && !__closingFromPop && history.state && history.state.mawanModal === id) {
+        try { history.back(); } catch (e) {}
+      }
+    }
+    window.addEventListener('popstate', () => {
+      if (__openModalStack.length > 0) {
+        const topId = __openModalStack.pop();
+        const el = document.getElementById(topId);
+        if (el) {
+          __closingFromPop = true;
+          el.classList.add('hidden');
+          if (topId === 'video-player-modal' && typeof stopVideoPlayer === 'function') stopVideoPlayer();
+          __closingFromPop = false;
+        }
+      }
+    });
+
+    // Preserve exact scroll position when opening Google Maps / external links or when mobile Chrome reloads tab on Back
+    (function initScrollMemory() {
+      const KEY_Y = 'mawan_scroll_y_v1';
+      const KEY_PATH = 'mawan_scroll_path_v1';
+      const saveScroll = () => {
+        try {
+          sessionStorage.setItem(KEY_Y, String(window.scrollY || window.pageYOffset || 0));
+          sessionStorage.setItem(KEY_PATH, location.pathname);
+        } catch (e) {}
+      };
+      let st = null;
+      window.addEventListener('scroll', () => {
+        if (st) return;
+        st = setTimeout(() => { st = null; saveScroll(); }, 180);
+      }, { passive: true });
+      window.addEventListener('pagehide', saveScroll);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveScroll(); });
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (a) saveScroll();
+      }, true);
+      function restoreScroll() {
+        if (location.hash && document.querySelector(location.hash)) return;
+        try {
+          if (sessionStorage.getItem(KEY_PATH) !== location.pathname) return;
+          const y = parseInt(sessionStorage.getItem(KEY_Y) || '0', 10);
+          if (y > 80) {
+            requestAnimationFrame(() => window.scrollTo(0, y));
+            setTimeout(() => window.scrollTo(0, y), 250);
+          }
+        } catch (e) {}
+      }
+      window.addEventListener('DOMContentLoaded', restoreScroll);
+      window.addEventListener('pageshow', (e) => { if (e.persisted) restoreScroll(); });
+    })();
 
     function openProductQuickView(pid) {
       const p = PRODUCTS.find(x => x.id === pid);
@@ -1204,7 +1148,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.getElementById('product-modal-body').innerHTML = `
         <div class="grid sm:grid-cols-2">
           <div class="relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
+            <img decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
             <div class="absolute top-3 right-3 left-3 flex items-center justify-between">
               <span class="px-3 py-1 rounded-xl bg-navy-900/90 backdrop-blur text-white text-xs font-black border border-brand-400 shadow-lg">موان التجمع الخامس</span>
             </div>
@@ -1271,6 +1215,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
         }, { threshold: 0.1 });
         revealEls.forEach(el => obs.observe(el));
+        setTimeout(() => document.querySelectorAll('.reveal:not(.visible)').forEach(el => el.classList.add('visible')), 1200);
       } else {
         revealEls.forEach(el => el.classList.add('visible'));
       }
@@ -1285,88 +1230,53 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         }, 40);
       });
 
-      // Dramatic Live Users Counter: climbs rapidly from 2,000 -> 100,000+!
-      const uCounter = document.getElementById('hero-users-counter');
-      if (uCounter) {
-        let val = 2000;
-        const target = 100000;
-        const timer = setInterval(() => {
-          const remaining = target - val;
-          const jump = Math.max(450, Math.ceil(remaining * 0.14));
-          val += jump;
-          if (val >= target) {
-            val = target;
-            uCounter.textContent = val.toLocaleString('en-US');
-            clearInterval(timer);
-          } else {
-            uCounter.textContent = val.toLocaleString('en-US');
-          }
-        }, 45);
-      }
-
-      // Auto-fallback for any image that fails to load (never show empty white box)
-      document.addEventListener('error', (ev) => {
-        const img = ev.target;
-        if (img && img.tagName === 'IMG' && !img.dataset.fbApplied) {
-          img.dataset.fbApplied = '1';
-          img.src = '/101714.webp';
-        }
-      }, true);
-
       const topBtn = document.getElementById('scroll-top-btn');
-      let s1Tick = false, lastTopShow = null;
+      const prog = document.getElementById('scroll-progress');
       window.addEventListener('scroll', () => {
-        if (s1Tick) return;
-        s1Tick = true;
-        requestAnimationFrame(() => {
-          const show = window.scrollY > 400;
-          if (topBtn && show !== lastTopShow) {
-            lastTopShow = show;
-            topBtn.classList.toggle('hidden', !show);
-            topBtn.classList.toggle('flex', show);
-          }
-          s1Tick = false;
-        });
-      }, { passive: true });
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        prog.style.width = docH > 0 ? `${Math.min(100, (window.scrollY / docH) * 100)}%` : '0%';
+        if (window.scrollY > 400) { topBtn.classList.remove('hidden'); topBtn.classList.add('flex'); }
+        else { topBtn.classList.add('hidden'); topBtn.classList.remove('flex'); }
+      });
       topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     }
 
     // ==================== WIRE ALL EVENTS ====================
     function wireEvents() {
-      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+      document.getElementById('theme-toggle').addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
         showToast(state.theme === 'dark' ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
       });
 
-      document.getElementById('mobile-menu-btn')?.addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
-      document.getElementById('mob-hub-theme')?.addEventListener('click', () => {
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
+      document.getElementById('mob-hub-theme').addEventListener('click', () => {
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme();
         showToast(state.theme === 'dark' ? 'تم تفعيل الوضع الليلي 🌙' : 'تم تفعيل الوضع النهاري ☀️', 'info');
       });
-      document.getElementById('mob-hub-cart')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderCart(); openModal('cart-drawer'); });
-      document.getElementById('mob-hub-wish')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderWishlist(); openModal('wishlist-drawer'); });
-      document.getElementById('mob-hub-acc')?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('account-modal'); });
+      document.getElementById('mob-hub-cart').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderCart(); openModal('cart-drawer'); });
+      document.getElementById('mob-hub-wish').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); renderWishlist(); openModal('wishlist-drawer'); });
+      document.getElementById('mob-hub-acc').addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('account-modal'); });
       document.querySelectorAll('.mobile-nav-link').forEach(a => a.addEventListener('click', () => document.getElementById('mobile-menu').classList.add('hidden')));
 
       ['open-quote-btn', 'hero-quote-btn', 'mobile-quote-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('quote-modal'); });
+        document.getElementById(id).addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('quote-modal'); });
       });
       ['open-cart-btn', 'mob-cart-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => { renderCart(); openModal('cart-drawer'); });
+        document.getElementById(id).addEventListener('click', () => { renderCart(); openModal('cart-drawer'); });
       });
-      document.getElementById('open-wishlist-btn')?.addEventListener('click', () => { renderWishlist(); openModal('wishlist-drawer'); });
+      document.getElementById('open-wishlist-btn').addEventListener('click', () => { renderWishlist(); openModal('wishlist-drawer'); });
       ['open-account-btn', 'mob-account-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => openModal('account-modal'));
+        document.getElementById(id).addEventListener('click', () => openModal('account-modal'));
       });
 
-      document.getElementById('open-admin-btn')?.addEventListener('click', openAdminDashboard);
+      document.getElementById('open-admin-btn').addEventListener('click', openAdminDashboard);
       ['open-manage-btn', 'contact-manage-btn', 'mobile-manage-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('manage-modal'); });
+        document.getElementById(id).addEventListener('click', () => { document.getElementById('mobile-menu').classList.add('hidden'); openModal('manage-modal'); });
       });
-      document.getElementById('open-compare-btn')?.addEventListener('click', () => { renderCompare(); openModal('compare-modal'); });
-      document.getElementById('open-payment-btn')?.addEventListener('click', openPaymentModal);
+      document.getElementById('open-compare-btn').addEventListener('click', () => { renderCompare(); openModal('compare-modal'); });
+      document.getElementById('open-payment-btn').addEventListener('click', openPaymentModal);
 
       // ==================== EMAILJS EMAIL OTP VERIFICATION ENGINE ====================
       const EMAILJS_PUBLIC_KEY = 'hxOt_7I9SHcJpi-op';
@@ -1441,7 +1351,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           showOtpFeedback('✓ تم التحقق بنجاح! جارٍ تسجيل دخولك...', true);
           try { localStorage.removeItem('mawan_otp_temp'); } catch (e) {}
           const em = otpState.email.toLowerCase();
-          const isOwner = isAnyOwnerEmail(em);
+          const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
           setTimeout(() => {
             document.getElementById('otp-step-2').classList.add('hidden');
             clearOtpBoxes();
@@ -1508,8 +1418,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           showToast('تعذّر إرسال البريد: ' + sendErrMsg, 'error');
         } finally {
           btn.disabled = false;
-          btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span id="auth-submit-label">متابعة</span>'; if (typeof setAuthMode === 'function') setAuthMode(authMode);
-          safeCreateIcons();
+          btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>إرسال كود التفعيل</span>';
+          lucide.createIcons();
         }
 
         document.getElementById('otp-sent-email-lbl').textContent = email;
@@ -1545,32 +1455,19 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       // Direct Google Sign-In button inside Login Modal
       const googleDirBtn = document.getElementById('otp-google-direct-btn');
       if (googleDirBtn) {
-        googleDirBtn.addEventListener('click', () => {
-          if (!fbAuth && typeof firebase !== 'undefined') initFirebaseLive();
-          if (!fbAuth) {
-            showToast('يرجى الانتظار لحظة أو الدخول بالبريد وكلمة المرور بالأسفل.', 'info');
-            return;
+        googleDirBtn.addEventListener('click', async () => {
+          if (fbAuth) {
+            try {
+              const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+              const em = (res.user?.email || '').toLowerCase();
+              const isOwner = OWNER_EMAILS.includes(em);
+              completeLogin(res.user.displayName || em.split('@')[0], em, isOwner);
+              if (isOwner) enableOwnerBar(true);
+              return;
+            } catch (err) {
+              showToast('إذا منع المتصفح نافذة Google المنبثقة، سجّل بالبريد وكلمة المرور بالأسفل ليصلك كود التفعيل', 'info');
+            }
           }
-          const provider = new firebase.auth.GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: 'select_account' });
-          fbAuth.signInWithPopup(provider).then((res) => {
-            const em = (res.user?.email || '').toLowerCase();
-            const isOwner = isAnyOwnerEmail(em);
-            completeLogin(res.user?.displayName || em.split('@')[0], em, isOwner);
-            if (isOwner) enableOwnerBar(true);
-          }).catch((err) => {
-            const code = err?.code || '';
-            if (code === 'auth/unauthorized-domain') {
-              showAuthModeErr('أضف الدومين mawan-eg.com في Firebase Console → Authentication → Settings → Authorized domains.');
-              return;
-            }
-            if (code === 'auth/operation-not-allowed') {
-              showAuthModeErr('فعّل موفّر Google من Firebase Console → Authentication → Sign-in method.');
-              return;
-            }
-            if (code === 'auth/popup-closed-by-user') return;
-            showAuthModeErr(`تعذّر تسجيل Google (${code || err?.message || 'خطأ غير معروف'}) — يمكنك الدخول بالبريد وكلمة المرور بالأسفل فوراً.`);
-          });
         });
       }
 
@@ -1583,24 +1480,10 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       }
       function saveAccounts(obj) {
         try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(obj)); } catch (e) {}
-        try {
-          if (typeof fbDb !== 'undefined' && fbDb) {
-            fbDb.collection('mawan_live').doc('user_accounts').set({ accounts: obj }, { merge: true }).catch(() => {});
-          }
-        } catch (e) {}
+        if (typeof syncAccountToCloud === 'function' && obj && typeof obj === 'object') {
+          Object.keys(obj).forEach(k => syncAccountToCloud(k, obj[k]));
+        }
       }
-      setTimeout(() => {
-        try {
-          if (typeof fbDb !== 'undefined' && fbDb) {
-            fbDb.collection('mawan_live').doc('user_accounts').get().then(doc => {
-              if (doc.exists && doc.data() && doc.data().accounts) {
-                const merged = Object.assign({}, doc.data().accounts, getAccounts());
-                localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(merged));
-              }
-            }).catch(() => {});
-          }
-        } catch (e) {}
-      }, 1200);
       function showAuthModeErr(msg) {
         const el = document.getElementById('auth-mode-error');
         if (!el) return;
@@ -1657,57 +1540,68 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         showToast('أدخل بريدك الإلكتروني وسنرسل لك كود تغيير كلمة المرور ✉️', 'info');
       });
 
-      function handleDirectAuth(e) {
-        if (e) e.preventDefault();
-        try {
-          showAuthModeErr('');
-          const em = (document.getElementById('otp-email-input')?.value || '').trim().toLowerCase();
-          const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
-          if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
+      document.getElementById('otp-email-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        showAuthModeErr('');
+        const em = document.getElementById('otp-email-input').value.trim().toLowerCase();
+        const pw = (document.getElementById('otp-pass-input')?.value || '').trim();
+        if (!em || !em.includes('@')) { showAuthModeErr('أدخل بريداً إلكترونياً صحيحاً.'); return; }
+        const accounts = getAccounts();
+        const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
 
-          const accounts = getAccounts();
-          const extraAdmins = getExtraAdmins();
-          const isOwner = isAnyOwnerEmail(em);
-
-          if (authMode === 'forgot') {
-            pendingAuthPayload = { mode: 'forgot', email: em };
-            sendOtpCode(em);
-            return;
-          }
-
-          if (pw.length < 6) { showAuthModeErr('أدخل كلمة مرور 6 أحرف على الأقل.'); return; }
-
-          const acc = accounts[em] || (extraAdmins[em] ? { fullName: 'إدارة موان', password: extraAdmins[em].password } : null);
+        if (authMode === 'login') {
+          if (!pw) { showAuthModeErr('أدخل كلمة المرور.'); return; }
+          const acc = accounts[em];
           if (acc) {
             if (acc.password !== pw) {
               showAuthModeErr('❌ كلمة المرور غير صحيحة! حاول مرة أخرى أو اضغط "نسيت كلمة المرور؟".');
               return;
             }
-            const fName = acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
-            completeLogin(fName, em, isOwner);
+            completeLogin(acc.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]), em, isOwner);
             if (isOwner) enableOwnerBar(true);
             return;
           }
-
-          const fName = isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0];
-          accounts[em] = { fullName: fName, email: em, password: pw, createdAt: Date.now() };
-          saveAccounts(accounts);
-          completeLogin(fName, em, isOwner);
-          if (isOwner) enableOwnerBar(true);
-        } catch (err) {
-          showAuthModeErr('خطأ في الدخول: ' + (err?.message || err));
+          if (isOwner) {
+            // First time admin logs in on this device: save & verify via OTP
+            pendingAuthPayload = { mode: 'register', email: em, password: pw, fullName: 'أحمد ناصر (الإدارة)' };
+            sendOtpCode(em);
+            return;
+          }
+          showAuthModeErr('هذا البريد غير مسجّل لدينا بعد — اضغط على تبويب "حساب جديد (لأول مرة)" للتسجيل.');
+          return;
         }
-      }
-      document.getElementById('otp-email-form')?.addEventListener('submit', handleDirectAuth);
-      document.getElementById('send-otp-btn')?.addEventListener('click', handleDirectAuth);
 
-            document.getElementById('auth-reset-pass-form')?.addEventListener('submit', (e) => {
+        if (authMode === 'register') {
+          const fn = (document.getElementById('auth-first-name')?.value || '').trim();
+          const ln = (document.getElementById('auth-last-name')?.value || '').trim();
+          if (!fn || !ln) { showAuthModeErr('أدخل الاسم الأول والاسم الأخير.'); return; }
+          if (pw.length < 6) { showAuthModeErr('كلمة المرور يجب أن تكون 6 أحرف على الأقل.'); return; }
+          if (accounts[em]) {
+            showAuthModeErr('هذا البريد مسجّل بالفعل — استخدم تبويب "تسجيل الدخول" أو "نسيت كلمة المرور".');
+            return;
+          }
+          pendingAuthPayload = { mode: 'register', email: em, password: pw, fullName: `${fn} ${ln}` };
+          sendOtpCode(em);
+          return;
+        }
+
+        if (authMode === 'forgot') {
+          if (!accounts[em] && !isOwner) {
+            showAuthModeErr('لا يوجد حساب مسجّل بهذا البريد الإلكتروني.');
+            return;
+          }
+          pendingAuthPayload = { mode: 'forgot', email: em };
+          sendOtpCode(em);
+        }
+      });
+
+      document.getElementById('auth-reset-pass-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const np = (document.getElementById('auth-new-pass')?.value || '').trim();
         if (np.length < 6) { showToast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
         const em = (pendingAuthPayload?.email || otpState.email || '').toLowerCase();
         const accounts = getAccounts();
-        const isOwner = isAnyOwnerEmail(em);
+        const isOwner = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
         const existingName = accounts[em]?.fullName || (isOwner ? 'أحمد ناصر (الإدارة)' : em.split('@')[0]);
         accounts[em] = { fullName: existingName, email: em, password: np, updatedAt: Date.now() };
         saveAccounts(accounts);
@@ -1748,7 +1642,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (otpState.email) sendOtpCode(otpState.email);
       });
 
-      document.getElementById('otp-change-email-btn')?.addEventListener('click', () => {
+      document.getElementById('otp-change-email-btn').addEventListener('click', () => {
         document.getElementById('otp-step-2').classList.add('hidden');
         document.getElementById('otp-step-1').classList.remove('hidden');
         clearOtpBoxes();
@@ -1782,7 +1676,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         });
       });
 
-      document.getElementById('otp-paste-btn')?.addEventListener('click', async () => {
+      document.getElementById('otp-paste-btn').addEventListener('click', async () => {
         try {
           const text = await navigator.clipboard.readText();
           const digits = (text || '').replace(/\D/g, '').slice(0, 6);
@@ -1796,7 +1690,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         }
       });
 
-      document.getElementById('logout-btn')?.addEventListener('click', () => {
+      document.getElementById('logout-btn').addEventListener('click', () => {
         state.currentUser = null;
         updateAuthUI();
         closeModal('account-modal');
@@ -1817,7 +1711,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         });
       });
 
-      document.getElementById('payment-form')?.addEventListener('submit', (e) => {
+      document.getElementById('payment-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const itemsText = state.cart.map(i => {
           const p = PRODUCTS.find(x => x.id === i.id);
@@ -1852,7 +1746,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           });
         });
       });
-      document.getElementById('review-form')?.addEventListener('submit', (e) => {
+      document.getElementById('review-form').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!state.currentUser) {
           state.pendingAction = 'review';
@@ -1864,7 +1758,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Google CSV Export & Copy
-      document.getElementById('export-google-csv-btn')?.addEventListener('click', () => {
+      document.getElementById('export-google-csv-btn').addEventListener('click', () => {
         const csv = buildGoogleCSV();
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -1877,7 +1771,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         URL.revokeObjectURL(url);
         showToast('تم تحميل سجل بيانات موان المتوافق مع Google Sheets ✓');
       });
-      document.getElementById('copy-google-data-btn')?.addEventListener('click', () => copyTextSafe(buildGoogleCSV()));
+      document.getElementById('copy-google-data-btn').addEventListener('click', () => copyTextSafe(buildGoogleCSV()));
 
       // Product Tabs, Search, Sort
       document.querySelectorAll('.product-tab').forEach(btn => {
@@ -1890,9 +1784,9 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           renderProducts();
         });
       });
-      document.getElementById('product-search')?.addEventListener('input', e => { state.search = e.target.value; renderProducts(); });
-      document.getElementById('category-filter')?.addEventListener('change', e => { state.category = e.target.value; renderProducts(); });
-      document.getElementById('sort-filter')?.addEventListener('change', e => { state.sort = e.target.value; renderProducts(); });
+      document.getElementById('product-search').addEventListener('input', e => { state.search = e.target.value; renderProducts(); });
+      document.getElementById('category-filter').addEventListener('change', e => { state.category = e.target.value; renderProducts(); });
+      document.getElementById('sort-filter').addEventListener('change', e => { state.sort = e.target.value; renderProducts(); });
 
       // Calculator
       document.querySelectorAll('.calc-mode-btn').forEach(btn => {
@@ -1905,11 +1799,11 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           renderCalculator();
         });
       });
-      document.getElementById('calc-value')?.addEventListener('input', renderCalculator);
-      document.getElementById('calc-grade')?.addEventListener('change', renderCalculator);
+      document.getElementById('calc-value').addEventListener('input', renderCalculator);
+      document.getElementById('calc-grade').addEventListener('change', renderCalculator);
       // Handled by unified luxury WhatsApp calculator quote button
 
-      document.getElementById('fit-all-map-btn')?.addEventListener('click', () => {
+      document.getElementById('fit-all-map-btn').addEventListener('click', () => {
         if (mapInstance && state.branches.length) mapInstance.fitBounds(state.branches.map(b => [b.lat, b.lng]), { padding: [40, 40], maxZoom: 14 });
       });
 
@@ -2001,17 +1895,17 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Cart WhatsApp
-      document.getElementById('checkout-whatsapp-btn')?.addEventListener('click', () => {
+      document.getElementById('checkout-whatsapp-btn').addEventListener('click', () => {
         if (!state.cart.length) { showToast('السلة فارغة!', 'error'); return; }
         const lines = state.cart.map(i => { const p = PRODUCTS.find(x => x.id === i.id); return p ? `- ${p.name} × ${i.qty}` : ''; }).filter(Boolean).join('\n');
         window.open(`https://wa.me/${getPrimaryPhoneIntl()}?text=${encodeURIComponent('السلام عليكم، أنا جاي من موقع موان التجمع الخامس الإلكتروني 👋 أرغب في طلب:\n' + lines)}`, '_blank', 'noopener');
       });
 
       // Quote & Contact Forms
-      document.getElementById('quote-form')?.addEventListener('submit', e => {
+      document.getElementById('quote-form').addEventListener('submit', e => {
         e.preventDefault(); closeModal('quote-modal'); fireConfetti(); showToast('تم إرسال طلب التسعيرة بنجاح 🎉'); e.target.reset();
       });
-      document.getElementById('qf-wa-btn')?.addEventListener('click', () => {
+      document.getElementById('qf-wa-btn').addEventListener('click', () => {
         const msg = `طلب تسعيرة من: ${document.getElementById('qf-name').value || 'عميل موان'}\nالفرع: ${document.getElementById('qf-branch').value}\nالكميات:\n${document.getElementById('qf-items').value || 'استفسار أسعار اليوم'}`;
         window.open(`https://wa.me/${getPrimaryPhoneIntl()}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
       });
@@ -2032,20 +1926,20 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         return target.replace(/^2/, '');
       }
-      document.getElementById('contact-form')?.addEventListener('submit', e => {
+      document.getElementById('contact-form').addEventListener('submit', e => {
         e.preventDefault();
         const routed = sendContactToWhatsApp();
         fireConfetti();
         showToast(`تم تحويل رسالتك فوراً على الرقم ${routed} 🎉`);
         e.target.reset();
       });
-      document.getElementById('cf-whatsapp-btn')?.addEventListener('click', () => {
+      document.getElementById('cf-whatsapp-btn').addEventListener('click', () => {
         const routed = sendContactToWhatsApp();
         showToast(`جارٍ فتح واتساب على الرقم ${routed} ✓`, 'info');
       });
 
       // Manage Numbers & Maps
-      document.getElementById('add-phone-form')?.addEventListener('submit', e => {
+      document.getElementById('add-phone-form').addEventListener('submit', e => {
         e.preventDefault();
         const label = document.getElementById('new-phone-label').value.trim();
         const number = document.getElementById('new-phone-num').value.trim();
@@ -2053,7 +1947,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         state.phones.push({ id: 'ph_' + Date.now(), label, number, intl: normalizeIntl(number) });
         saveState(); renderPhones(); e.target.reset(); showToast('تمت إضافة الرقم بنجاح ✓');
       });
-      document.getElementById('add-branch-form')?.addEventListener('submit', e => {
+      document.getElementById('add-branch-form').addEventListener('submit', e => {
         e.preventDefault();
         const name = document.getElementById('new-br-name').value.trim();
         const address = document.getElementById('new-br-address').value.trim();
@@ -2084,89 +1978,104 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       const areaMap = [
         { rx: /جاردينيا|التجمع الاول|التجمع الأول/, name: 'جاردينيا والتجمع الأول', mgr: 'أ/ محمود', phone: '01025967695', map: 'https://maps.app.goo.gl/uyLQ6aBF6EJDGVJQA?g_st=ac' },
         { rx: /nuigtr|شعبان/, name: 'التجمع الخامس (فرع nuigtr)', mgr: 'أ/ شعبان', phone: '01033679002', map: 'https://maps.app.goo.gl/qDJuhs9yTMHVg2Bj6' },
-        { rx: /التجمع الخامس|التجمع|بيت الوطن|القاهرة الجديدة|القاهره الجديده|الرحاب/, name: 'التجمع الخامس وبيت الوطن والرحاب والقاهرة الجديدة', mgr: 'أ/ محمود', phone: '01116111398', map: 'https://maps.app.goo.gl/VAjThgiiZDBR5k7A8' },
-        { rx: /مدينة نصر|مدينه نصر|مصر الجديدة|مصر الجديده|النزهة|النزهه|المعادي/, name: 'مدينة نصر ومصر الجديدة والنزهة والمعادي', mgr: 'أ/ محمود', phone: '01225909555', map: 'https://maps.app.goo.gl/uyLQ6aBF6EJDGVJQA?g_st=ac' }
+        { rx: /التجمع الخامس|التجمع|بيت الوطن|القاهرة الجديدة|القاهره الجديده/, name: 'التجمع الخامس وبيت الوطن والقاهرة الجديدة', mgr: 'أ/ محمود', phone: '01116111398', map: 'https://maps.app.goo.gl/VAjThgiiZDBR5k7A8' },
+        { rx: /مدينة نصر|مدينه نصر|مصر الجديدة|مصر الجديده/, name: 'مدينة نصر ومصر الجديدة', mgr: 'أ/ محمود', phone: '01225909555', map: 'https://maps.app.goo.gl/uyLQ6aBF6EJDGVJQA?g_st=ac' }
       ];
       const matchedArea = areaMap.find(a => a.rx.test(q));
+      if (matchedArea && /فرع|عنوان|مكان|خريطة|خريطه|فين|توصيل|شحن|تواصل|رقم/.test(q)) {
+        return `أهلاً بك في <strong>موان — ${matchedArea.name}</strong>! 📍<br/>المسؤول المباشر للمنطقة: <strong>${matchedArea.mgr}</strong> (${matchedArea.phone}).<br/>التوريد فوري لجميع مواد البناء خلال 1–3 ساعات.` + aiActionButtons(matchedArea.mgr, matchedArea.phone, `السلام عليكم، أريد التواصل مع فرع ${matchedArea.name} لطلب مواد بناء من موان`, matchedArea.map);
+      }
 
       if (qtyNum && /خرسان|سقف|عمود|قواعد|صب/.test(q)) {
         const m = getNextTeamMember();
         const bags = Math.ceil(qtyNum * 7 * 1.05);
-        return `📐 لحساب <strong>${qtyNum} متر مكعب خرسانة مسلحة</strong> (شامل 5% هالك):<br/>• <strong>أسمنت طرة/درة:</strong> ${bags} شيكارة (${(bags/20).toFixed(2)} طن)<br/>• <strong>رمل حرش:</strong> ${(qtyNum * 0.42).toFixed(1)} م³ | <strong>سن:</strong> ${(qtyNum * 0.84).toFixed(1)} م³<br/>📊 <strong>متوسط أسعار السوق التقديري:</strong> شيكارة الأسمنت من ~145 إلى ~185 ج.م (والطن من ~2,850 إلى ~3,650 ج.م).<br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، عايز تسعيرة خامات ${qtyNum} م³ خرسانة`);
+        return `📐 لحساب <strong>${qtyNum} متر مكعب خرسانة مسلحة</strong> (شامل 5% هالك):<br/>• <strong>أسمنت طرة/بورتلاندي:</strong> ${bags} شيكارة (${(bags/20).toFixed(2)} طن)<br/>• <strong>رمل حرش:</strong> ${(qtyNum * 0.42).toFixed(1)} م³<br/>• <strong>سن خرساني:</strong> ${(qtyNum * 0.84).toFixed(1)} م³` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، عايز تسعيرة خامات ${qtyNum} م³ خرسانة (${bags} شيكارة أسمنت + رمل + سن)`);
       }
-      if (/أسمنت|اسمنت|طرة|طره|درة|دره|الدره|السويس|العريش|حلوان|مقاوم|بورتلاندي|أبيض|ابيض|مونة|مونه/.test(q)) {
+      if (qtyNum && /طوب|حائط|حيط|مبان/.test(q)) {
         const m = getNextTeamMember();
-        return `🏗️ <strong>أسمنت الدرة، طرة، السويس، العريش، المقاوم، والأبيض:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم:</strong><br/>• <strong>الطن (20 شيكارة):</strong> من أقل سعر للمصانع الاقتصادية (~<strong>2,800 – 3,100 ج.م</strong>) وحتى الأسمنت الممتاز والمقاوم للكبريتات (~<strong>3,200 – 3,750 ج.م</strong>).<br/>• <strong>الشيكارة (50 كجم):</strong> تقريباً من ~<strong>145 إلى ~190 ج.م</strong> حسب الشركة والكمية.<br/>• <strong>الأسمنت الأبيض:</strong> من ~<strong>3,900 إلى ~4,400 ج.م</strong> للطن.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للأسمنت اليوم (${rawMsg})`);
+        const bricks = Math.ceil(qtyNum * 55 * 1.07);
+        return `🧱 لمساحة <strong>${qtyNum} متر مربع مباني</strong> (نصف طوبة):<br/>• <strong>طوب أحمر طفلي:</strong> ${bricks.toLocaleString('ar-EG')} طوبة<br/>• <strong>أسمنت للمونة:</strong> ${Math.ceil(qtyNum * 0.25)} شيكارة<br/>• <strong>رمل ناعم:</strong> ${(qtyNum * 0.035).toFixed(2)} م³` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، عايز تسعيرة ${bricks} طوبة + مونة لمساحة ${qtyNum} م²`);
       }
-      if (/طوب|بلوك|أحمر|احمر|طفلي|أسمنتي|اسمنتي/.test(q)) {
+      if (qtyNum && /دهان|بلاستيك|معجون|نقاش|شقة|شقه/.test(q)) {
         const m = getNextTeamMember();
-        return `🧱 <strong>الطوب الأحمر الطفلي والأسمنتي والبلوك الأبيض الخفيف:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم (للألف طوبة):</strong><br/>• <strong>طوب أحمر طفلي مثقب:</strong> من ~<strong>1,450 إلى ~2,200 ج.م</strong> للألف.<br/>• <strong>طوب أسمنتي مصمت:</strong> من ~<strong>1,750 إلى ~2,450 ج.م</strong> للألف.<br/>• <strong>طوب دوبل / بلوك أبيض خفيف:</strong> من ~<strong>2,300 إلى ~3,900 ج.م</strong> حسب المقاس.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للطوب اليوم (${rawMsg})`);
+        const walls = qtyNum * 3.1;
+        const plastic = Math.ceil((walls / 65) * 1.1);
+        const putty = Math.ceil((walls / 35) * 1.1);
+        return `🎨 لدهان شقة <strong>${qtyNum} م²</strong> (تأسيس كامل):<br/>• <strong>بلاستيك جوتن / GLC:</strong> ${plastic} بستلة (وشين)<br/>• <strong>معجون أكريليك:</strong> ${putty} بستلة<br/>• <strong>سيلر مائي:</strong> ${Math.ceil((walls / 125) * 1.1)} بستلة` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، عايز تسعيرة دهانات لشقة ${qtyNum} م² (${plastic} بلاستيك + ${putty} معجون)`);
       }
-      if (/حديد|تسليح|عز|بشاي|المصريين|المراكبي|الجارحي/.test(q)) {
+
+      if (/سقال|شدات|جاك|معدات|هيلتي|هزاز|خلاط|تكسير|هدم|رتش|مخلفات/.test(q)) {
         const m = getNextTeamMember();
-        return `🔩 <strong>حديد التسليح (عز، بشاي، المصريين، الاستثماري):</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم (للطن):</strong><br/>• <strong>الحديد الاستثماري:</strong> من ~<strong>36,500 إلى ~38,500 ج.م</strong> للطن.<br/>• <strong>حديد عز وبشاي والمصريين:</strong> من ~<strong>38,500 إلى ~41,500 ج.م</strong> للطن حسب تحديث البورصة اليومي.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي لحديد التسليح اليوم (${rawMsg})`);
-      }
-      if (/رمل|رملة|سن|زلط|نقلة|نقله|عربية|عربيه/.test(q)) {
-        const m = getNextTeamMember();
-        return `🚚 <strong>نقلات الرمل الحرش والناعم والسن (1 و2) والزلط:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم:</strong><br/>• <strong>الرمل الحرش / الناعم:</strong> من ~<strong>130 إلى ~195 ج.م/م³</strong> (النقلة من ~650 إلى ~2,800 ج.م حسب الحمولة).<br/>• <strong>السن الخرساني (1 و2):</strong> من ~<strong>290 إلى ~390 ج.م/م³</strong>.<br/>• <strong>الزلط الفولي والمخصوص:</strong> من ~<strong>320 إلى ~430 ج.م/م³</strong>.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للرمل/السن/الزلط اليوم (${rawMsg})`);
+        return `🏗️ متوفر في <strong>موان</strong>: تأجير سقالات معدنية وجاكات، وتأجير معدات (هيلتي، هزاز خرسانة، خلاطات)، وخدمة تكسير ونقل مخلفات الهدم باللودر في التجمع الخامس ومدينة نصر ومصر الجديدة والقاهرة الجديدة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أستفسر عن تأجير السقالات / المعدات / التكسير من موقع موان');
       }
       if (/دهان|جوتن|جي ال سي|glc|سايبس|معجون|سيلر|رول|نقاش/.test(q)) {
         const m = getNextTeamMember();
-        return `🎨 <strong>دهانات جوتن وGLC وسايبس ومستلزمات النقاشة:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم:</strong><br/>• <strong>سيلر مائي عازل:</strong> من ~<strong>520 إلى ~950 ج.م</strong>.<br/>• <strong>معجون أكريليك:</strong> من ~<strong>320 إلى ~780 ج.م</strong>.<br/>• <strong>بلاستيك 9 لتر:</strong> اقتصادي من ~<strong>650 إلى ~1,100 ج.م</strong>، وفئة جوتن الفاخرة من ~<strong>1,400 إلى ~2,800 ج.م</strong>.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للدهانات اليوم (${rawMsg})`);
+        return `🎨 متوفر لدينا جميع <strong>دهانات جوتن وGLC وسايبس</strong> + معجون أكريليك وسيلر مائي وطقم نقاشة كامل (رولات، فرش، صنفرة، تيب) بتوصيل فوري.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أستفسر عن أسعار الدهانات ومستلزمات النقاشة اليوم');
       }
-      if (/بلاط|سيراميك|بورسلين|انترلوك|إنترلوك|بردور|سيتوكس|كيماويات|عزل|لاصق|سباك|كهربا|جبس/.test(q)) {
+      if (/أسمنت|اسمنت|طرة|طره|درة|دره|مقاوم|بورتلاندي|أبيض|ابيض/.test(q)) {
         const m = getNextTeamMember();
-        return `✨ <strong>البلاط، الإنترلوك، سيتوكس (CMB)، وكيماويات البناء:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم:</strong><br/>• <strong>بلاط / إنترلوك:</strong> من ~<strong>160 إلى ~310 ج.م/م²</strong>.<br/>• <strong>لاصق سيتوكس CMB (25 كجم):</strong> من ~<strong>145 إلى ~260 ج.م</strong>.<br/>• <strong>كيماويات وعزل:</strong> من ~<strong>280 إلى ~950 ج.م</strong>.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للبلاط/الكيماويات اليوم (${rawMsg})`);
+        return `🏗️ متوفر <strong>أسمنت طرة ودرة وبورتلاندي ومقاوم وأبيض</strong> بأحدث تاريخ إنتاج وتوريد فوري للتجمع الخامس وجاردينيا ومدينة نصر ومصر الجديدة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، عايز أعرف سعر طن الأسمنت اليوم والتوصيل');
       }
-      if (/سقال|شدات|جاك|معدات|هيلتي|هزاز|خلاط|تكسير|هدم|رتش|مخلفات/.test(q)) {
+      if (/طوب|بلوك|أحمر|احمر|أسمنتي|اسمنتي/.test(q)) {
         const m = getNextTeamMember();
-        return `🏗️ <strong>تأجير السقالات والمعدات وأعمال التكسير:</strong><br/>📊 <strong>متوسط أسعار السوق المصري اليوم:</strong><br/>• <strong>تأجير السقالات والجاكات:</strong> من ~<strong>35 إلى ~85 ج.م للباكية/اليوم</strong>.<br/>• <strong>هيلتي / هزاز خرسانة:</strong> من ~<strong>250 إلى ~550 ج.م/اليوم</strong>.<br/>• <strong>نقلة رفع مخلفات الهدم:</strong> من ~<strong>900 إلى ~2,200 ج.م</strong>.<br/><br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد لموقعك، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'المبيعات', m.number, `السلام عليكم، أريد معرفة السعر النهائي للسقالات/التكسير اليوم (${rawMsg})`);
+        return `🧱 متوفر <strong>طوب أحمر طفلي وأسمنتي مصمت وبلوك أبيض خفيف</strong> بعربيات كاملة أو كميات للمواقع في التجمع الخامس والتجمع الأول ومدينة نصر ومصر الجديدة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، عايز تسعيرة الألف طوبة وتوصيلها للموقع');
       }
-      if (matchedArea) {
-        return `أهلاً بك في <strong>موان — ${matchedArea.name}</strong>! 📍<br/>المسؤول المباشر: <strong>${matchedArea.mgr}</strong> (${matchedArea.phone}). التوريد فوري خلال 1–3 ساعات.` + aiActionButtons(matchedArea.mgr, matchedArea.phone, `السلام عليكم، أريد التواصل مع فرع ${matchedArea.name}`, matchedArea.map);
+      if (/رمل|رملة|سن|زلط|نقلة|نقله|عربية|عربيه/.test(q)) {
+        const m = getNextTeamMember();
+        return `🚚 متوفر نقلات <strong>رملة حرش وناعم، وسن 1 و2، وزلط فولي ومخصوص</strong> بكيل مضمون وتوصيل خلال 1–3 ساعات.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، عايز تسعيرة نقلة رمل / سن / زلط');
       }
-      const m = getNextTeamMember();
-      return `أهلاً بك في <strong>موان لمواد البناء (Mawan EG)</strong>! 🏗️<br/>اسألني عن <strong>سعر أي خامة أو شركة</strong> وهقولك أقل سعر ومتوسط أسعار السوق في مصر فوراً.<br/>ولمعرفة السعر النهائي اليوم وتأكيد التوريد، تواصل معنا مباشرة:` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، استفسار من موقع موان: ${rawMsg}`);
+      if (/بلاط|سيراميك|بورسلين|انترلوك|إنترلوك|بردور|سيتوكس|كيماويات|عزل|لاصق/.test(q)) {
+        const m = getNextTeamMember();
+        return `✨ متوفر <strong>بلاط موزايكو، إنترلوك، بردورات، لاصق سيراميك سيتوكس (CMB)، وكيماويات البناء والعزل</strong> بأفضل جودة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أستفسر عن البلاط / لاصق سيتوكس / كيماويات البناء');
+      }
+      if (/حديد|تسليح|عز|بشاي/.test(q)) {
+        const m = getNextTeamMember();
+        return `🔩 متوفر <strong>حديد تسليح معتمد</strong> لجميع المقاسات بتوريد مباشر للمواقع في القاهرة الجديدة والتجمع الخامس ومدينة نصر ومصر الجديدة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أستفسر عن سعر طن حديد التسليح اليوم');
+      }
+      if (/دفع|كاش|انستاباي|إنستاباي|فيزا|فودافون|حساب|سعر|تسعير|بكام/.test(q)) {
+        const m = getNextTeamMember();
+        return `💳 الأسعار تتحدث يومياً حسب البورصة والكمية. نقبل الدفع <strong>كاش عند الاستلام، إنستاباي (InstaPay)، فودافون كاش، أو فيزا</strong>. تواصل الآن لمعرفة سعر اليوم فوراً:` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أريد تسعيرة اليوم لمواد البناء من موقع موان');
+      }
+      if (/متوفر|منتجات|اصناف|أصناف|اقسام|أقسام|خدمات/.test(q)) {
+        const m = getNextTeamMember();
+        return `متوفر في <strong>موان (36 منتجاً وخدمة)</strong>:<br/>• <strong>التأسيس:</strong> طوب أحمر وأسمنتي وبلوك أبيض، أسمنت طرة ودرة ومقاوم، حديد تسليح، رملة وسن وزلط.<br/>• <strong>التشطيب:</strong> دهانات جوتن وGLC وسايبس، بلاط وإنترلوك، لاصق سيتوكس وكيماويات بناء.<br/>• <strong>الخدمات:</strong> تأجير سقالات ومعدات، وتكسير ونقل مخلفات.<br/>نغطي التجمع الخامس والتجمع الأول وجاردينيا وبيت الوطن ومدينة نصر ومصر الجديدة.` + aiActionButtons(m.manager || 'المبيعات', m.number, 'السلام عليكم، أريد الاستفسار عن المنتجات المتوفرة في موان');
+      }
+
+      const m = matchedArea ? { manager: matchedArea.mgr, number: matchedArea.phone } : getNextTeamMember();
+      return `أهلاً بك في <strong>موان لمواد البناء</strong>! 🏗️<br/>نوفر الطوب والأسمنت والرمل والسن والزلط والبلاط والدهانات والحديد وكيماويات البناء وتأجير السقالات بتوصيل فوري في التجمع الخامس ومدينة نصر ومصر الجديدة والقاهرة الجديدة.<br/>اكتب اسم المنتج أو الكمية (مثال: <em>20 متر خرسانة</em> أو <em>دهانات شقة 120 متر</em>) أو تواصل مباشرة الآن:` + aiActionButtons(m.manager || 'فريق المبيعات', m.number, `السلام عليكم، استفسار من مساعد موان الذكي: ${rawMsg}`, matchedArea ? matchedArea.map : '');
     }
 
-    window.__mawanChatHistory = window.__mawanChatHistory || [];
-    async function callMawanGemini(promptText, mode = 'chat') {
-      window.__lastAiErr = '';
-      try {
-        const proxyResp = await fetch('/api/ai', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: promptText, mode })
-        });
-        if (proxyResp.ok) {
-          const pData = await proxyResp.json();
-          if (pData && pData.text && pData.text.trim()) return pData.text.trim();
+    const DEFAULT_MAWAN_GEMINI_KEY = 'AQ.Ab8RN6JWfBdwI8YQxJxqm61wA-41YVPBJvGSgNIPSEihA2_FjQ';
+    async function callMawanGemini(promptText) {
+      let apiKey = '';
+      try { apiKey = (localStorage.getItem('mawan_gemini_api_key_v1') || '').trim(); } catch (e) {}
+      if (!apiKey) apiKey = DEFAULT_MAWAN_GEMINI_KEY;
+      if (!apiKey) return '';
+      const isVertexExpress = apiKey.startsWith('AQ.');
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const endpoints = [];
+      for (const m of models) {
+        if (isVertexExpress) {
+          endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`);
+          endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`);
+        } else {
+          endpoints.push(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`);
+          endpoints.push(`https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`);
         }
-      } catch (e) {}
-
-      const fbKey = FIREBASE_CFG?.apiKey || '';
-      const defKey = (typeof DEFAULT_MAWAN_GEMINI_KEY !== 'undefined') ? DEFAULT_MAWAN_GEMINI_KEY : '';
-      const baseContents = [...window.__mawanChatHistory.slice(-8), { role: 'user', parts: [{ text: promptText }] }];
-      const payloads = [
-        JSON.stringify({ contents: baseContents, tools: [{ google_search: {} }] }),
-        JSON.stringify({ contents: baseContents })
-      ];
-      const targets = [
-        fbKey ? `https://firebasevertexai.googleapis.com/v1beta/projects/${FIREBASE_CFG.projectId}/locations/global/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(fbKey)}` : '',
-        defKey ? `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(defKey)}` : '',
-        fbKey ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(fbKey)}` : ''
-      ].filter(Boolean);
-
-      for (const payload of payloads) {
-        for (const url of targets) {
-          try {
-            const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
-            if (!resp.ok) continue;
-            const data = await resp.json();
-            const txt = data?.candidates?.[0]?.content?.parts?.map(pt => pt.text || '').join('').trim();
-            if (txt) return txt;
-          } catch (e) {}
-        }
+      }
+      const payload = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: promptText }] }] });
+      for (const url of endpoints) {
+        try {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+          });
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt && txt.trim()) return txt.trim();
+        } catch (e) {}
       }
       return '';
     }
@@ -2193,18 +2102,16 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
 
         let finalHtml = '';
         try {
-          const GEMINI_KEY = '';
-          const siteContext = `أنت المساعد الذكي الرسمي لموقع موان-ايجي (موان التجمع الخامس لمواد البناء في مصر). أجب بلهجة مصرية احترافية وودودة.
-معلومات الموقع: الفروع (موان التجمع الخامس، موان مدينة نصر، موان جاردينيا والتجمع الأول)، الأرقام (01025967695، 01225909555، 01116111398، 01281700222)، منشئ الموقع أحمد ناصر (+201227176398).
+          const siteContext = `أنت المساعد الذكي الرسمي لموقع موان-ايجي (موان التجمع الخامس لمواد البناء في مصر). أجب بلهجة مصرية احترافية وودودة ومختصرة.
+معلومات الموقع: الفروع (موان التجمع الخامس، موان مدينة نصر، موان جاردينيا والتجمع الأول)، الأرقام (01025967695، 01225909555، 01116111398، 01281700222).
 الأقسام (${PRODUCTS.length} منتج بدون أسعار ثابتة — التسعير يومي فوري): أسمنت طرة وبورتلاندي ومقاوم وأبيض، حديد تسليح، سقالات معدنية وجاكات، طوب أحمر وأسمنتي وبلوك وإنترلوك، رمل وسن وزلط، مونة وتكسير، دهانات جوتن وسايبس ومستلزمات النقاشة، عزل مائي وحراري، سيراميك باركيه و3D وبورسلين، جبس بورد، سباكة PPR، كهرباء السويدي.`;
-          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${siteContext}\n\nسؤال العميل: ${clean}` }] }] })
-          });
-          const data = await resp.json();
-          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (txt) finalHtml = txt.replace(/\n/g, '<br/>');
+          const txt = await callMawanGemini(`${siteContext}\n\nسؤال العميل: ${clean}`);
+          if (txt) {
+            const safeTxt = txt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+              .replace(/\n/g, '<br/>');
+            finalHtml = safeTxt;
+          }
         } catch (err) {}
 
         if (!finalHtml) finalHtml = builtinMawanReply(clean);
@@ -2216,7 +2123,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           const waMsg = `السلام عليكم ورحمة الله وبركاته 👋\nأنا جاي من موقع موان الإلكتروني (عبر المساعد الذكي).\nطلبي: ${clean}${userGpsLink ? '\nموقعي على الخريطة: ' + userGpsLink : ''}`;
           const waUrl = `https://wa.me/${getPrimaryPhoneIntl()}?text=${encodeURIComponent(waMsg)}`;
           finalHtml += `<div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-700 flex flex-wrap gap-2"><a href="${waUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">💬 فتح واتساب الآن لإتمام الطلب</a></div>`;
-          // Show answer first without hijacking to WhatsApp
+          window.open(waUrl, '_blank', 'noopener');
         }
         bDiv.innerHTML = finalHtml;
         box.appendChild(bDiv);
@@ -2241,45 +2148,44 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         title: 'توريد أسمنت طرة ودرة ومقاوم — التجمع الخامس ومدينة نصر',
         ext: 'https://www.facebook.com/mawan01225909555',
         slides: [
-          { img: '101718.webp', cap: 'أسمنت طرة 42.5N طازج مباشرة من المصنع للموقع' },
-          { img: '101719.webp', cap: 'توريد كميات للمقاولين والعمارات بمدينة نصر والتجمع الخامس' }
+          { img: 'assets/images/101718.webp', cap: 'أسمنت طرة 42.5N طازج مباشرة من المصنع للموقع' },
+          { img: 'assets/images/101719.webp', cap: 'توريد كميات للمقاولين والعمارات بمدينة نصر والتجمع الخامس' }
         ]
       },
       v6: {
         title: 'البلوك الأبيض الخفيف وتأجير السقالات والمعدات — موان',
         ext: 'https://www.facebook.com/share/18fRFp8Xep/',
         slides: [
-          { img: '101721.webp', cap: 'بلوك أبيض خفيف عازل للحرارة والصوت — بيت الوطن والتجمع' },
-          { img: '101720.webp', cap: 'تأجير سقالات ومعدات وتكسير ونقل مخلفات' }
+          { img: 'assets/images/101721.webp', cap: 'بلوك أبيض خفيف عازل للحرارة والصوت — بيت الوطن والتجمع' },
+          { img: 'assets/images/101720.webp', cap: 'تأجير سقالات ومعدات وتكسير ونقل مخلفات' }
         ]
       },
       v_ai1: {
         title: 'الإعلان الرسمي لموان لمواد البناء — الأرقام والتوريد الفوري',
         ext: 'https://www.facebook.com/mawan01225909555',
         slides: [
-          { img: 'logo.webp', cap: 'موان لمواد البناء — من الأساس للتشطيب بالتجمع الخامس وجاردينيا' },
-          { img: '101718.webp', cap: 'أسمنت طرة ودرة وبورتلاندي ومقاوم — توريد مباشر للموقع' },
-          { img: '101720.webp', cap: 'طوب أحمر وأسمنتي وبلوك أبيض + دهانات وسقالات وتكسير' },
-          { img: '101698.webp', cap: 'تواصل الآن: 01025967695 • 01225909555 • 01033679002' }
+          { img: 'assets/images/logo.webp', cap: 'موان لمواد البناء — من الأساس للتشطيب بالتجمع الخامس وجاردينيا' },
+          { img: 'assets/images/101718.webp', cap: 'أسمنت طرة ودرة وبورتلاندي ومقاوم — توريد مباشر للموقع' },
+          { img: 'assets/images/101720.webp', cap: 'طوب أحمر وأسمنتي وبلوك أبيض + دهانات وسقالات وتكسير' },
+          { img: 'assets/images/101698.webp', cap: 'تواصل الآن: 01025967695 • 01225909555 • 01033679002' }
         ]
       },
       v_ai3: {
         title: 'الفيديو الترويجي الثالث لموان — توريدات التأسيس والتشطيب والسقالات',
         ext: 'https://www.facebook.com/mawan01225909555',
-        mp4: 'mawan_promo_3.mp4',
         slides: [
-          { img: '101719.webp', cap: 'موان Mawan EG — شحن طوب وأسمنت ورمل وزلط وسن بالتجمع الخامس' },
-          { img: '101718.webp', cap: 'أكبر مصانع مصر: أسمنت طرة ودرة، حديد عز وبشاي، دهانات جوتن وGLC' },
-          { img: '101720.webp', cap: 'تغطية فورية: التجمع الخامس • التجمع الأول • جاردينيا • مدينة نصر • مصر الجديدة' }
+          { img: 'assets/images/101719.webp', cap: 'موان Mawan EG — شحن طوب وأسمنت ورمل وزلط وسن بالتجمع الخامس' },
+          { img: 'assets/images/101718.webp', cap: 'أكبر مصانع مصر: أسمنت طرة ودرة، حديد عز وبشاي، دهانات جوتن وGLC' },
+          { img: 'assets/images/101720.webp', cap: 'تغطية فورية: التجمع الخامس • التجمع الأول • جاردينيا • مدينة نصر • مصر الجديدة' }
         ]
       },
       v_ai2: {
-        title: 'جولة فروع وخرائط موان — التجمع الخامس • جاردينيا • الطيب',
+        title: 'جولة فروع وخرائط موان — التجمع الخامس • جاردينيا',
         ext: 'https://maps.app.goo.gl/VAjThgiiZDBR5k7A8',
         slides: [
-          { img: '101719.webp', cap: 'فرع جاردينيا والتجمع الأول (إدارة أ/ محمود) — 01025967695' },
-          { img: '101721.webp', cap: 'فرع موان التجمع الخامس (إدارة أ/ محمود) — 01116111398' },
-          { img: '101708.webp', cap: 'فرع التجمع الخامس nuigtr (إدارة أ/ شعبان) — 01033679002' }
+          { img: 'assets/images/101719.webp', cap: 'فرع جاردينيا والتجمع الأول (إدارة أ/ محمود) — 01025967695' },
+          { img: 'assets/images/101721.webp', cap: 'فرع موان التجمع الخامس (إدارة أ/ محمود) — 01116111398' },
+          { img: 'assets/images/101708.webp', cap: 'فرع التجمع الخامس nuigtr (إدارة أ/ شعبان) — 01033679002' }
         ]
       },
       v1: { title: 'توريد عربيات الطوب الأحمر — موان التجمع الخامس', ext: 'https://www.facebook.com/share/r/18BJMD24Hd/', slides: [
@@ -2378,6 +2284,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       let lastClickedEl = null;
       document.body.addEventListener('click', (e) => {
         state.analytics.clicks += 1;
+        __pendingCloudClicks += 1;
         const kpiViewsEl = document.getElementById('kpi-views');
         if (kpiViewsEl) kpiViewsEl.textContent = state.analytics.clicks;
         const ctrl = e.target.closest('button, a');
@@ -2399,17 +2306,16 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         });
       });
       const sections = ['categories', 'products', 'videos', 'articles', 'reviews', 'calculator', 'maps'];
-      if ('IntersectionObserver' in window) {
-        const navObs = new IntersectionObserver((entries) => {
-          entries.forEach(en => {
-            if (en.isIntersecting) {
-              const id = en.target.id;
-              links.forEach(l => l.classList.toggle('active-nav', l.dataset.navSec === id));
-            }
-          });
-        }, { rootMargin: '-30% 0px -60% 0px' });
-        sections.forEach(id => { const sec = document.getElementById(id); if (sec) navObs.observe(sec); });
-      }
+      window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(id => {
+          const sec = document.getElementById(id);
+          if (sec && window.scrollY >= sec.offsetTop - 160) current = id;
+        });
+        if (current) {
+          links.forEach(l => l.classList.toggle('active-nav', l.dataset.navSec === current));
+        }
+      });
     }
 
 
@@ -2420,8 +2326,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       projectId: "mawan-app",
       storageBucket: "mawan-app.firebasestorage.app",
       messagingSenderId: "210117424050",
-      appId: "1:210117424050:web:b6f75fbf894f3dc5e3aaab",
-      measurementId: "G-6H0FYWJ7GM"
+      appId: "1:210117424050:web:b6f75fbf894f3dc5e3aaab"
     };
     const OWNER_EMAILS = ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'];
     let fbAuth = null, fbDb = null;
@@ -2434,8 +2339,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
         fbAuth = firebase.auth();
-        try { fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
         fbDb = firebase.firestore();
+        if (typeof initCloudAnalyticsAndAccounts === 'function') initCloudAnalyticsAndAccounts();
 
         // Real-time listener: EVERY visitor automatically receives live updates saved by the Owner!
         fbDb.collection('mawan_live').doc('site_data').onSnapshot((snap) => {
@@ -2466,25 +2371,23 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           if (Array.isArray(d.phones) && d.phones.length) { state.phones = d.phones; renderPhones(); }
           if (Array.isArray(d.branches) && d.branches.length) { state.branches = d.branches; renderBranchesAndMarkers(); }
           if (d.promo) applyPromoBanner(d.promo.pct, d.promo.text, d.promo.visible);
+          if (d.palette && typeof applySitePalette === 'function') {
+            applySitePalette(d.palette, false);
+            try { localStorage.setItem('mawan_site_palette', d.palette); } catch (e) {}
+          }
+          if (Array.isArray(d.hiddenSections)) {
+            try { localStorage.setItem('mawan_hidden_sections_v1', JSON.stringify(d.hiddenSections)); } catch (e) {}
+            document.querySelectorAll('section[id], #quick-order-bar').forEach(el => {
+              if (el.id) el.style.display = d.hiddenSections.includes(el.id) ? 'none' : '';
+            });
+          }
         }, () => {});
 
-        fbAuth.getRedirectResult().then((res) => {
-          if (res && res.user && res.user.email) {
-            const em = res.user.email.toLowerCase();
-            const isOwner = isAnyOwnerEmail(em);
-            completeLogin(res.user.displayName || em.split('@')[0], em, isOwner);
-            if (isOwner) enableOwnerBar(true);
-          }
-        }).catch(() => {});
-
         fbAuth.onAuthStateChanged((user) => {
-          if (user && user.email) {
-            const em = user.email.toLowerCase();
-            const isAdmin = isAnyOwnerEmail(em);
-            state.currentUser = { name: user.displayName || (isAdmin ? 'أدمن موان' : em.split('@')[0]), method: em, isAdmin };
-            saveState();
+          if (user && OWNER_EMAILS.includes((user.email || '').toLowerCase())) {
+            state.currentUser = { name: user.displayName || 'أدمن موان', method: user.email, isAdmin: true };
             updateAuthUI();
-            if (isAdmin) enableOwnerBar(true);
+            enableOwnerBar(true);
           }
         });
       } catch (e) {}
@@ -2494,33 +2397,34 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       saveState();
       try {
         localStorage.setItem('mawan_products_v7', JSON.stringify(PRODUCTS));
-        localStorage.setItem('mawan_articles_v7', JSON.stringify(ARTICLES));
+        localStorage.setItem('mawan_articles_v6', JSON.stringify(ARTICLES));
       } catch (e) {}
       if (fbDb) {
         try {
+          const h1El = document.getElementById('hero-main-heading');
+          const heroTitleText = h1El ? h1El.textContent.trim() : '';
           await fbDb.collection('mawan_live').doc('site_data').set({
+            heroTitle: heroTitleText,
             heroDesc: (document.getElementById('hero-main-desc')?.textContent || '').trim(),
             products: PRODUCTS,
             articles: ARTICLES,
             phones: state.phones,
             branches: state.branches,
+            palette: localStorage.getItem('mawan_site_palette') || 'orange-white',
+            hiddenSections: JSON.parse(localStorage.getItem('mawan_hidden_sections_v1') || '[]'),
             updatedAt: new Date().toISOString()
           }, { merge: true });
-          if (showNotice) showToast('تم نشر التعديلات فورياً لكل زوار الموقع عبر Firebase ☁️✓');
+          if (showNotice) showToast('تم نشر التعديلات فورياً لكل زوار الموقع عبر Firebase ☁️✓', 'success');
           return;
-        } catch (err) {}
+        } catch (err) {
+          if (showNotice) showToast('تم الحفظ في جهازك فقط — تعذر النشر للجميع عبر Firebase (تأكد من قواعد Firestore أو الاتصال)', 'error');
+          return;
+        }
       }
-      if (showNotice) showToast('تم حفظ التعديل وتحديث الموقع بنجاح ✓');
-    }
-
-    function isPrimaryOwner() {
-      if (!state.currentUser || !state.currentUser.isAdmin) return false;
-      const em = (state.currentUser.method || state.currentUser.email || '').toLowerCase().trim();
-      return ['an8324320@gmail.com', 'n8324320@gmail.com', 'n83324320@gmail.com'].includes(em);
+      if (showNotice) showToast('تم حفظ التعديل محلياً ✓');
     }
 
     function enableOwnerBar(turnOnEdit = true) {
-      if (typeof window.loadMawanAdminPanel === "function") window.loadMawanAdminPanel();
       const bar = document.getElementById('owner-edit-bar');
       if (bar) bar.classList.remove('hidden');
       const fm = document.getElementById('owner-fab-menu');
@@ -2529,17 +2433,6 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.body.classList.toggle('edit-mode-on', wysiwygActive);
       const lbl = document.getElementById('wysiwyg-state-lbl');
       if (lbl) lbl.textContent = wysiwygActive ? 'مفعّل' : 'مغلق';
-
-      // Role Separation: Owner vs. Manager
-      const ownerOnly = isPrimaryOwner();
-      const badge = document.getElementById('owner-role-badge');
-      if (badge) {
-        badge.textContent = ownerOnly ? '👑 وضع المالك (صلاحيات كاملة)' : '🛡️ وضع المدير (إدارة المحتوى)';
-      }
-      ['bar-sitemap-btn', 'bar-admins-btn', 'bar-add-art-btn'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle('hidden', !ownerOnly);
-      });
     }
 
     function compressFileToDataUrl(file, maxW = 600) {
@@ -2592,7 +2485,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       try {
         const sp = localStorage.getItem('mawan_products_v7');
         if (sp) { const arr = JSON.parse(sp); if (Array.isArray(arr) && arr.length) { PRODUCTS.length = 0; arr.forEach(x => PRODUCTS.push(x)); renderProducts(); } }
-        const sa = localStorage.getItem('mawan_articles_v7');
+        const sa = localStorage.getItem('mawan_articles_v6');
         if (sa) { const arr = JSON.parse(sa); if (Array.isArray(arr) && arr.length) { ARTICLES.length = 0; arr.forEach(x => ARTICLES.push(x)); renderArticles(); } }
       } catch (e) {}
 
@@ -2601,23 +2494,23 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
 
 
       // Owner Toolbar buttons
-      document.getElementById('toggle-wysiwyg-btn')?.addEventListener('click', () => {
+      document.getElementById('toggle-wysiwyg-btn').addEventListener('click', () => {
         wysiwygActive = !wysiwygActive;
         document.body.classList.toggle('edit-mode-on', wysiwygActive);
         document.getElementById('wysiwyg-state-lbl').textContent = wysiwygActive ? 'مفعّل' : 'مغلق';
         showToast(wysiwygActive ? 'وضع التعديل المباشر مفعّل — اضغط على أي ✏️ للتعديل' : 'تم إيقاف وضع التعديل (معاينة الزوار)', 'info');
       });
       ['bar-add-prod-btn', 'wysiwyg-add-product-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => openModal('owner-add-product-modal'));
+        document.getElementById(id).addEventListener('click', () => openModal('owner-add-product-modal'));
       });
       ['bar-add-art-btn', 'wysiwyg-add-article-btn'].forEach(id => {
-        document.getElementById(id)?.addEventListener('click', () => openModal('owner-add-article-modal'));
+        document.getElementById(id).addEventListener('click', () => openModal('owner-add-article-modal'));
       });
-      document.getElementById('bar-add-map-btn')?.addEventListener('click', () => openModal('manage-modal'));
-      document.getElementById('bar-sync-fb-btn')?.addEventListener('click', () => syncLiveToFirebase(true));
+      document.getElementById('bar-add-map-btn').addEventListener('click', () => openModal('manage-modal'));
+      document.getElementById('bar-sync-fb-btn').addEventListener('click', () => syncLiveToFirebase(true));
 
       // File upload handler for inline image edit -> converts gallery photo to a ready Data URL link + live preview!
-      document.getElementById('wy-file-input')?.addEventListener('change', async (e) => {
+      document.getElementById('wy-file-input').addEventListener('change', async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         uploadedImgDataUrl = await compressFileToDataUrl(f, 520);
@@ -2630,7 +2523,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Submit Universal Inline Edit
-      document.getElementById('wysiwyg-form')?.addEventListener('submit', async (e) => {
+      document.getElementById('wysiwyg-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentWyTarget) return;
         const inputVal = (document.getElementById('wy-val')?.value || '').trim();
@@ -2664,7 +2557,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Add New Product Form (Owner)
-      document.getElementById('owner-add-product-form')?.addEventListener('submit', async (e) => {
+      document.getElementById('owner-add-product-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = document.getElementById('oap-img-file').files?.[0];
         let imgSrc = document.getElementById('oap-img-url').value.trim() || IMG.hero;
@@ -2690,24 +2583,28 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Add New Article Form (Owner)
-      document.getElementById('owner-add-article-form')?.addEventListener('submit', async (e) => {
+      document.getElementById('owner-add-article-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const txt = document.getElementById('oaa-content').value.trim();
+        const txt = cleanArticleText(document.getElementById('oaa-content').value);
         const grp = document.getElementById('oaa-group').value;
-        ARTICLES.unshift({
+        const titleClean = cleanArticleText(document.getElementById('oaa-title').value);
+        if (!titleClean || !txt) { showToast('أدخل عنوان ونص المقال أولاً', 'error'); return; }
+        const newArt = {
           id: 'a_' + Date.now(),
           group: grp,
-          title: document.getElementById('oaa-title').value.trim(),
+          title: titleClean,
           category: grp,
           readTime: '3 دقائق',
           img: IMG.hero,
           excerpt: txt.slice(0, 110) + '...',
           content: txt
-        });
-        renderArticles();
+        };
+        ARTICLES.unshift(newArt);
+        renderArticles('all');
         e.target.reset();
         closeModal('owner-add-article-modal');
-        await syncLiveToFirebase(true);
+        await syncLiveToFirebase(false);
+        showArticlePublishedSuccess(newArt);
       });
 
       // Click Delegation for all ✏️ Edit Pencils on the live website
@@ -2754,7 +2651,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       });
 
       // Hide owner bar on logout
-      document.getElementById('logout-btn')?.addEventListener('click', () => {
+      document.getElementById('logout-btn').addEventListener('click', () => {
         wysiwygActive = false;
         document.body.classList.remove('edit-mode-on');
         document.getElementById('owner-edit-bar').classList.add('hidden');
@@ -2764,48 +2661,23 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
 
     // ==================== BOOTSTRAP ====================
     window.addEventListener('DOMContentLoaded', () => {
-      const _run = (fn) => { try { fn(); } catch (err) { console.warn('Init step:', err); } };
-      _run(loadSaved);
-      _run(applyTheme);
-      _run(updateAuthUI);
-      _run(renderPhones);
-      _run(renderCategories);
-      _run(renderProducts);
-      _run(renderArticles);
-      _run(renderReviews);
-      _run(renderCalculator);
-      _run(updateBadges);
-      _run(initMap);
-      
-      // Guaranteed global modal close delegation (X button + backdrop click + Escape key)
-      document.addEventListener('click', (e) => {
-        const closeBtn = e.target.closest('[data-close-modal]');
-        if (closeBtn) {
-          e.preventDefault();
-          closeModal(closeBtn.dataset.closeModal);
-          return;
-        }
-        if (e.target.classList && e.target.classList.contains('drawer-backdrop')) {
-          const m = e.target.closest('.fixed.inset-0');
-          if (m) m.classList.add('hidden');
-        }
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.fixed.inset-0:not(.hidden)').forEach(m => {
-            if (m.id && m.id !== 'owner-edit-bar') m.classList.add('hidden');
-          });
-        }
-      });
-
-      _run(wireEvents);
-      _run(initAnimations);
-      _run(setupActiveNav);
-      _run(wireAiChat);
-      _run(wireVideoAndExtraControls);
-      _run(initFirebaseLive);
-      setTimeout(safeCreateIcons, 600);
-      setTimeout(() => document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible')), 900);
+      loadSaved();
+      applyTheme();
+      updateAuthUI();
+      renderPhones();
+      renderCategories();
+      renderProducts();
+      renderArticles();
+      renderReviews();
+      renderCalculator();
+      updateBadges();
+      initMap();
+      wireEvents();
+      initAnimations();
+      setupActiveNav();
+      wireAiChat();
+      wireVideoAndExtraControls();
+      initFirebaseLive();
 
     // ==================== LIVE GPS LOCATION HELPER & AUTO-WHATSAPP ====================
     let userGpsLink = '';
@@ -2889,20 +2761,10 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       // Floating Calculator Icon appears cleanly on scroll & jumps smoothly to Smart Calculator
       const fCalc = document.getElementById('floating-calc-btn');
       if (fCalc) {
-        let fCalcTick = false, lastCalcShow = null;
         window.addEventListener('scroll', () => {
-          if (fCalcTick) return;
-          fCalcTick = true;
-          requestAnimationFrame(() => {
-            const show = window.scrollY > 380;
-            if (show !== lastCalcShow) {
-              lastCalcShow = show;
-              fCalc.classList.toggle('hidden', !show);
-              fCalc.classList.toggle('flex', show);
-            }
-            fCalcTick = false;
-          });
-        }, { passive: true });
+          if (window.scrollY > 380) { fCalc.classList.remove('hidden'); fCalc.classList.add('flex'); }
+          else { fCalc.classList.add('hidden'); fCalc.classList.remove('flex'); }
+        });
         fCalc.addEventListener('click', () => {
           document.getElementById('calculator').scrollIntoView({ behavior: 'smooth' });
         });
@@ -2979,7 +2841,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       // Owner Discount Modal
       const discBtn = document.getElementById('bar-discount-btn');
       if (discBtn) discBtn.addEventListener('click', () => { fabMenu.classList.add('hidden'); openModal('owner-discount-modal'); });
-      document.getElementById('owner-discount-form')?.addEventListener('submit', async (e) => {
+      document.getElementById('owner-discount-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const pct = document.getElementById('od-percent').value;
         const text = document.getElementById('od-text').value.trim();
@@ -2989,7 +2851,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (fbDb) { try { await fbDb.collection('mawan_live').doc('site_data').set({ promo: { pct, text, visible: true } }, { merge: true }); } catch (err) {} }
         showToast(`تم تفعيل شريط خصم ${pct}% ونشره في الموقع 🎉`);
       });
-      document.getElementById('od-hide-btn')?.addEventListener('click', async () => {
+      document.getElementById('od-hide-btn').addEventListener('click', async () => {
         applyPromoBanner(0, '', false);
         try { localStorage.setItem('mawan_promo_v1', JSON.stringify({ pct: 0, text: '', visible: false })); } catch (err) {}
         closeModal('owner-discount-modal');
@@ -3000,7 +2862,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       // Owner Site Identity Modal (Site Name + Person Name + Phone)
       const infoBtn = document.getElementById('bar-site-info-btn');
       if (infoBtn) infoBtn.addEventListener('click', () => { fabMenu.classList.add('hidden'); openModal('owner-site-info-modal'); });
-      document.getElementById('owner-site-info-form')?.addEventListener('submit', async (e) => {
+      document.getElementById('owner-site-info-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const sName = document.getElementById('osi-site-name').value.trim();
         const pName = document.getElementById('osi-person-name').value.trim();
@@ -3033,39 +2895,210 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       wireOwnerWysiwyg();
       wireEnhancedPowerFeatures();
       
+
+    // Auto-close owner-fab-menu when clicking any action button inside it
+    document.getElementById('owner-fab-menu')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (btn && btn.id !== 'toggle-wysiwyg-btn') {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+      }
+    });
+
+
+    // ==================== CLEAN ARTICLE SANITIZER + PUBLISHED LINK MODAL ====================
+    function cleanArticleText(raw) {
+      return String(raw || '')
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/^#{1,6}\s*/gm, '')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/\*(.*?)\*/g, '$1')
+        .replace(/`+/g, '')
+        .replace(/^\s*[-*]\s+/gm, '• ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
+    let __lastPublishedArtId = '';
+    function showArticlePublishedSuccess(art) {
+      __lastPublishedArtId = art.id;
+      const base = (location.origin && location.origin !== 'null' && !location.origin.startsWith('file'))
+        ? location.origin + location.pathname
+        : 'https://mawan-eg.com/';
+      const fullUrl = `${base.replace(/#.*$/, '')}#article-${art.id}`;
+      const tEl = document.getElementById('ap-pub-title');
+      const lEl = document.getElementById('ap-pub-link');
+      if (tEl) tEl.textContent = art.title;
+      if (lEl) lEl.value = fullUrl;
+      openModal('article-published-modal');
+    }
+
+    document.getElementById('ap-copy-link-btn')?.addEventListener('click', () => {
+      const lEl = document.getElementById('ap-pub-link');
+      const url = lEl ? lEl.value : '';
+      if (!url) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('✓ تم نسخ رابط المقال بنجاح!', 'success')).catch(() => {
+          lEl.select(); document.execCommand('copy'); showToast('✓ تم نسخ رابط المقال!', 'success');
+        });
+      } else {
+        lEl.select(); document.execCommand('copy'); showToast('✓ تم نسخ رابط المقال!', 'success');
+      }
+    });
+
+    document.getElementById('ap-open-art-btn')?.addEventListener('click', () => {
+      closeModal('article-published-modal');
+      if (__lastPublishedArtId && typeof openArticleModal === 'function') {
+        document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => openArticleModal(__lastPublishedArtId), 250);
+      }
+    });
+
+    // Deep-link support: open article directly if URL has #article-<id>
+    function checkArticleHashLink() {
+      if (location.hash && location.hash.startsWith('#article-')) {
+        const aid = location.hash.replace('#article-', '').trim();
+        if (aid && typeof openArticleModal === 'function' && ARTICLES.some(a => a.id === aid)) {
+          document.getElementById('articles')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => openArticleModal(aid), 350);
+        }
+      }
+    }
+    window.addEventListener('DOMContentLoaded', () => setTimeout(checkArticleHashLink, 500));
+    window.addEventListener('hashchange', checkArticleHashLink);
+
+    // ==================== CLOUD ACCOUNTS + LIVE ANALYTICS SYNC (FIREBASE) ====================
+    let __pendingCloudClicks = 0;
+    let __cloudAnalyticsCache = null;
+
+    function syncAccountToCloud(email, accObj) {
+      if (!fbDb || !email || !accObj) return;
+      const safeKey = email.toLowerCase().replace(/[.$/#[\]]/g, '_');
+      fbDb.collection('mawan_live').doc('accounts').set({
+        [safeKey]: {
+          email: email.toLowerCase(),
+          fullName: accObj.fullName || email.split('@')[0],
+          password: accObj.password || '',
+          updatedAt: new Date().toISOString()
+        }
+      }, { merge: true }).catch(() => {});
+    }
+
+    function syncLoginToCloud(entry) {
+      if (!fbDb || !entry) return;
+      try {
+        fbDb.collection('mawan_live').doc('analytics').set({
+          totalLogins: firebase.firestore.FieldValue.increment(1),
+          recentLogins: firebase.firestore.FieldValue.arrayUnion({
+            name: entry.name,
+            method: entry.method,
+            time: entry.time,
+            ts: Date.now()
+          }),
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function flushCloudClicks() {
+      if (!fbDb || __pendingCloudClicks <= 0) return;
+      const delta = __pendingCloudClicks;
+      __pendingCloudClicks = 0;
+      try {
+        fbDb.collection('mawan_live').doc('analytics').set({
+          clicks: firebase.firestore.FieldValue.increment(delta),
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+    setInterval(flushCloudClicks, 6000);
+    window.addEventListener('pagehide', flushCloudClicks);
+
+    function initCloudAnalyticsAndAccounts() {
+      if (!fbDb) return;
+      // Increment live visitor count once per browser session
+      try {
+        if (!sessionStorage.getItem('mawan_visit_counted_v1')) {
+          sessionStorage.setItem('mawan_visit_counted_v1', '1');
+          fbDb.collection('mawan_live').doc('analytics').set({
+            visitors: firebase.firestore.FieldValue.increment(1),
+            updatedAt: new Date().toISOString()
+          }, { merge: true }).catch(() => {});
+        }
+      } catch (e) {}
+
+      // Pull cloud accounts so users/admin can log in from ANY browser!
+      fbDb.collection('mawan_live').doc('accounts').onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const cloudAccs = snap.data() || {};
+        try {
+          const local = JSON.parse(localStorage.getItem('mawan_registered_accounts_v1') || '{}');
+          Object.values(cloudAccs).forEach(acc => {
+            if (acc && acc.email && acc.password) {
+              local[acc.email.toLowerCase()] = {
+                fullName: acc.fullName || acc.email.split('@')[0],
+                email: acc.email.toLowerCase(),
+                password: acc.password,
+                updatedAt: Date.now()
+              };
+            }
+          });
+          localStorage.setItem('mawan_registered_accounts_v1', JSON.stringify(local));
+        } catch (e) {}
+      }, () => {});
+
+      // Pull live analytics for Admin Dashboard
+      fbDb.collection('mawan_live').doc('analytics').onSnapshot((snap) => {
+        if (!snap.exists) return;
+        __cloudAnalyticsCache = snap.data() || {};
+        if (typeof __cloudAnalyticsCache.visitors === 'number') {
+          state.analytics.visitors = Math.max(state.analytics.visitors, __cloudAnalyticsCache.visitors);
+        }
+        if (typeof __cloudAnalyticsCache.clicks === 'number') {
+          state.analytics.clicks = Math.max(state.analytics.clicks, __cloudAnalyticsCache.clicks);
+        }
+        if (Array.isArray(__cloudAnalyticsCache.recentLogins) && __cloudAnalyticsCache.recentLogins.length) {
+          const sorted = [...__cloudAnalyticsCache.recentLogins].sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 50);
+          state.analytics.logins = sorted;
+        }
+        const vEl = document.getElementById('kpi-visitors');
+        const cEl = document.getElementById('kpi-views');
+        const lEl = document.getElementById('kpi-logins');
+        if (vEl) vEl.textContent = state.analytics.visitors;
+        if (cEl) cEl.textContent = state.analytics.clicks;
+        if (lEl) lEl.textContent = state.analytics.logins.length;
+      }, () => {});
+    }
+
     // ==================== PALETTE & THEME ENGINE (6 DESIGNS) ====================
-    const DARK_PALETTES = new Set(['black-blue', 'black-gold', 'charcoal-emerald']);
     function applySitePalette(paletteId, persist = true) {
       const p = paletteId || localStorage.getItem('mawan_site_palette') || 'orange-white';
       document.documentElement.setAttribute('data-palette', p);
-      if (DARK_PALETTES.has(p)) state.theme = 'dark';
-      else if (persist) state.theme = 'light';
+      if (p === 'black-blue' || p === 'black-gold') {
+        state.theme = 'dark';
+      } else if (persist) {
+        state.theme = 'light';
+      }
       applyTheme();
       if (persist) {
         try { localStorage.setItem('mawan_site_palette', p); } catch (e) {}
-        showToast('تم تغيير ألوان الموقع بنجاح 🎨', 'success');
-      }
-    }
-    function applySiteLayout(layoutId, persist = true) {
-      const l = layoutId || localStorage.getItem('mawan_site_layout') || 'classic';
-      document.documentElement.setAttribute('data-layout', l);
-      if (persist) {
-        try { localStorage.setItem('mawan_site_layout', l); } catch (e) {}
-        showToast('تم تغيير شكل الموقع بالكامل ✨', 'success');
-      }
-    }
-    function applySiteAnim(animId, persist = true) {
-      const a = animId || localStorage.getItem('mawan_site_anim') || 'smooth';
-      document.documentElement.setAttribute('data-anim', a);
-      if (persist) {
-        try { localStorage.setItem('mawan_site_anim', a); } catch (e) {}
-        showToast('تم تفعيل حركة السحب والأنيميشن 📱', 'success');
+        if (fbDb) {
+          fbDb.collection('mawan_live').doc('site_data').set({
+            palette: p,
+            updatedAt: new Date().toISOString()
+          }, { merge: true }).then(() => {
+            showToast('تم تغيير التصميم ونشره لكل الزوار والمتصفحات 🎨☁️', 'success');
+          }).catch(() => {
+            showToast('تم تغيير الألوان محلياً 🎨', 'success');
+          });
+        } else {
+          showToast('تم تغيير ألوان وتصميم الموقع بنجاح 🎨', 'success');
+        }
       }
     }
     try {
-      const sp = localStorage.getItem('mawan_site_palette'); if (sp) document.documentElement.setAttribute('data-palette', sp);
-      const sl = localStorage.getItem('mawan_site_layout'); if (sl) document.documentElement.setAttribute('data-layout', sl);
-      const sa = localStorage.getItem('mawan_site_anim'); if (sa) document.documentElement.setAttribute('data-anim', sa);
+      const savedPal = localStorage.getItem('mawan_site_palette');
+      if (savedPal) document.documentElement.setAttribute('data-palette', savedPal);
     } catch (e) {}
 
     // Per-button debounce handled cleanly without blocking native links
@@ -3455,104 +3488,205 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     })();
 
     
-    // ==================== ADMIN LIVE EDITOR FOR about.html & privacy.html ====================
-    (function initCustomPagesEditor() {
-      const PAGES_KEY = 'mawan_custom_pages_v1';
-      function getCustomPages() { try { return JSON.parse(localStorage.getItem(PAGES_KEY) || '{}'); } catch (e) { return {}; } }
-      function saveCustomPages(obj) { try { localStorage.setItem(PAGES_KEY, JSON.stringify(obj)); } catch (e) {} }
-      let activeSlug = 'about';
-      const defaults = {
-        about: {
-          title: 'من نحن — موان لمواد البناء (Mawan EG)',
-          body: 'تأسست موان (Mawan EG) لتوفير مواد البناء الأصلية مباشرة من المصانع والمحاجر المعتمدة (أسمنت طرة والدرة والسويس، حديد عز وبشاي، طوب أحمر وأسمنتي وبلوك أبيض، رمل وزلط وسن، دهانات جوتن وGLC وسايبس، وكيماويات سيتوكس CMB) إلى مواقع البناء في أحياء التجمع الخامس والتجمع الأول وجاردينيا وبيت الوطن ومدينة نصر ومصر الجديدة والرحاب وزهراء المعادي.',
-          links: 'خريطة فرع التجمع الخامس | https://maps.app.goo.gl/VAjThgiiZDBR5k7A8\nصفحة فيسبوك موان | https://www.facebook.com/mawan01225909555',
-          img: 'logo.webp'
+    // ==================== V4 MEGA: INSTANT 80-BRAND DIRECTORY SEARCH ====================
+    document.getElementById('brand-dir-search')?.addEventListener('input', (e) => {
+      const q = (e.target.value || '').trim().toLowerCase();
+      document.querySelectorAll('#brands-directory .brand-pill').forEach(pill => {
+        pill.style.display = (!q || pill.textContent.toLowerCase().includes(q)) ? '' : 'none';
+      });
+    });
+
+    
+    // ==================== V5 MEGA: SECTION TOGGLES, AI ARTICLE GENERATOR + LIVE GEMINI API, QUICK COMPARE ====================
+    (function initV5Mega() {
+      // 1. Section Visibility Toggles
+      const SEC_TOGGLE_KEY = 'mawan_hidden_sections_v1';
+      const SECTIONS_META = [
+        { id: 'quick-order-bar', name: '⚡ شريط الطلب السريع (30 ثانية)' },
+        { id: 'categories', name: '📦 أقسام مواد البناء' },
+        { id: 'products', name: '🛒 متجر المنتجات' },
+        { id: 'videos', name: '🎬 فيديوهات وجولات الفروع' },
+        { id: 'calculator', name: '📐 الحاسبة الهندسية الذكية' },
+        { id: 'brands-strip', name: '🏷️ شريط الماركات' },
+        { id: 'bundles-section', name: '🎁 دليل السوق والباقات الجاهزة' },
+        { id: 'deliveries-showcase', name: '🚚 توريداتنا على أرض الواقع' },
+        { id: 'brands-directory', name: '📚 دليل الشركات والماركات' },
+        { id: 'quick-compare-section', name: '⚖️ مقارنة الخامات والماركات' },
+        { id: 'maps', name: '📍 الخرائط والفروع' },
+        { id: 'reviews', name: '⭐ تقييمات العملاء' },
+        { id: 'articles', name: '📝 المقالات والنصائح' },
+        { id: 'faq', name: '❓ الأسئلة الشائعة (FAQ)' },
+        { id: 'live-proof-pill', name: '🔔 إشعارات الطلبات المباشرة' }
+      ];
+      function getHiddenSecs() {
+        try { return JSON.parse(localStorage.getItem(SEC_TOGGLE_KEY) || '{}'); } catch (e) { return {}; }
+      }
+      function applyHiddenSecs() {
+        const hid = getHiddenSecs();
+        SECTIONS_META.forEach(s => {
+          const el = document.getElementById(s.id);
+          if (el) el.style.display = hid[s.id] ? 'none' : '';
+        });
+      }
+      applyHiddenSecs();
+
+      function renderSectionsModal() {
+        const listEl = document.getElementById('owner-sections-list');
+        if (!listEl) return;
+        const hid = getHiddenSecs();
+        listEl.innerHTML = SECTIONS_META.map(s => {
+          const isOff = !!hid[s.id];
+          return `<div class="p-3 rounded-xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span class="font-bold text-navy-900 dark:text-white">${s.name}</span>
+            <button type="button" data-toggle-sec="${s.id}" class="px-3 py-1.5 rounded-lg text-[11px] font-black ${isOff ? 'bg-rose-500/20 text-rose-500' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'}">${isOff ? 'موقوف (مخفي)' : 'شغّال ✓'}</button>
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('bar-sections-btn')?.addEventListener('click', () => {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+        renderSectionsModal();
+        openModal('owner-sections-modal');
+      });
+      document.getElementById('owner-sections-list')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-sec]');
+        if (!btn) return;
+        const sid = btn.dataset.toggleSec;
+        const hid = getHiddenSecs();
+        hid[sid] = !hid[sid];
+        try { localStorage.setItem(SEC_TOGGLE_KEY, JSON.stringify(hid)); } catch (ex) {}
+        applyHiddenSecs();
+        renderSectionsModal();
+        showToast(hid[sid] ? 'تم إخفاء القسم مؤقتاً' : 'تم تشغيل القسم ✓', 'info');
+      });
+      document.getElementById('owner-sections-reset-btn')?.addEventListener('click', () => {
+        try { localStorage.removeItem(SEC_TOGGLE_KEY); } catch (ex) {}
+        applyHiddenSecs();
+        renderSectionsModal();
+        showToast('✓ تم تشغيل وإظهار جميع أقسام الموقع', 'success');
+      });
+
+      // 2. AI Article Generator + Live Gemini API Settings
+      const API_KEY_STORE = 'mawan_gemini_api_key_v1';
+      document.getElementById('bar-ai-gen-btn')?.addEventListener('click', () => {
+        document.getElementById('owner-fab-menu')?.classList.add('hidden');
+        const inp = document.getElementById('owner-gemini-api-key');
+        if (inp) inp.value = localStorage.getItem(API_KEY_STORE) || '';
+        openModal('owner-ai-gen-modal');
+      });
+      document.getElementById('owner-save-api-btn')?.addEventListener('click', () => {
+        const k = (document.getElementById('owner-gemini-api-key')?.value || '').trim();
+        if (k && (k.startsWith('ghp_') || k.startsWith('github_pat_'))) {
+          showToast('⚠️ هذا توكن GitHub وليس مفتاح Gemini API — مفتاح الذكاء الاصطناعي يبدأ بـ AIza (أو اتركه فارغاً للوضع المدمج)', 'error');
+          return;
+        }
+        try {
+          if (k) localStorage.setItem(API_KEY_STORE, k);
+          else localStorage.removeItem(API_KEY_STORE);
+        } catch (e) {}
+        showToast(k ? '✓ تم حفظ مفتاح Gemini API وتفعيله للذكاء الاصطناعي وتوليد المقالات' : 'تم التفعيل بالوضع المدمج تلقائياً ✓', 'success');
+      });
+      document.getElementById('ai-gen-run-btn')?.addEventListener('click', async () => {
+        const topic = (document.getElementById('ai-gen-topic')?.value || '').trim() || 'مواد البناء والتشطيب';
+        const area = document.getElementById('ai-gen-area')?.value || 'التجمع الخامس';
+        const prev = document.getElementById('ai-gen-preview');
+        const runBtn = document.getElementById('ai-gen-run-btn');
+        if (runBtn) { runBtn.disabled = true; runBtn.textContent = 'جارٍ التوليد...'; }
+        let generated = '';
+        try {
+          generated = await callMawanGemini(`اكتب مقال SEO عربي عملي ومختصر (150 كلمة) لمتجر موان لمواد البناء (Mawan EG) حول: "${topic}" في منطقة "${area}"، بدون ذكر أسعار ثابتة، مع نصيحة هندسية وتوصيل خلال 1-3 ساعات.`);
+        } catch (err) { generated = ''; }
+        if (!generated) {
+          generated = `دليل موان الشامل حول ${topic} في ${area}:\n\nعند التجهيز لمشروع البناء أو التشطيب في ${area}، يُنصح دائماً باختيار خامات معتمدة وحديثة الإنتاج لضمان أعلى متانة وتقليل نسبة الهالك. يوفر متجر موان (Mawan EG) توريداً فورياً خلال 1 إلى 3 ساعات لحد باب الموقع في ${area} والمناطق المجاورة مع إمكانية المعاينة قبل الدفع، وخيارات سداد مرنة (كاش، إنستاباي، فودافون كاش، فيزا). استخدم حاسبة موان الهندسية لحساب كميتك بدقة ثم اطلب تسعيرة اليوم مباشرة عبر واتساب.`;
+        }
+        generated = String(generated || '')
+          .replace(/^#{1,6}\s*/gm, '')
+          .replace(/\*\*(.*?)\*\*/g, '$1')
+          .replace(/\*(.*?)\*/g, '$1')
+          .replace(/`+/g, '')
+          .replace(/^\s*[-*]\s+/gm, '• ')
+          .trim();
+        if (prev) prev.value = generated;
+        if (runBtn) { runBtn.disabled = false; runBtn.textContent = '✨ توليد مقال SEO الآن'; }
+        showToast('✓ تم توليد المقال وجاهز للمراجعة والنشر!', 'success');
+      });
+      document.getElementById('ai-gen-publish-btn')?.addEventListener('click', async () => {
+        const topic = cleanArticleText(document.getElementById('ai-gen-topic')?.value || '');
+        const area = document.getElementById('ai-gen-area')?.value || 'التجمع الخامس';
+        const body = cleanArticleText(document.getElementById('ai-gen-preview')?.value || '');
+        if (!topic || !body) { showToast('اضغط توليد المقال أولاً قبل النشر', 'error'); return; }
+        if (typeof ARTICLES !== 'undefined') {
+          const newArt = {
+            id: 'art_ai_' + Date.now(),
+            title: `${topic} — ${area}`,
+            group: 'تأسيس',
+            category: `دليل البناء — ${area}`,
+            readTime: '3 دقائق',
+            img: 'assets/images/101720.webp',
+            excerpt: body.slice(0, 120) + '...',
+            content: body
+          };
+          ARTICLES.unshift(newArt);
+          if (typeof renderArticles === 'function') renderArticles('all');
+          try { localStorage.setItem('mawan_articles_v6', JSON.stringify(ARTICLES)); } catch (e) {}
+          closeModal('owner-ai-gen-modal');
+          if (typeof syncLiveToFirebase === 'function') await syncLiveToFirebase(false);
+          showArticlePublishedSuccess(newArt);
+        }
+      });
+
+      // 3. Interactive Quick Materials Comparison Table
+      const QCMP_DATA = {
+        bricks: {
+          cols: ['الخامة', 'أفضل استخدام', 'العزل والمتانة', 'التوريد الفوري'],
+          rows: [
+            ['طوب أحمر طفلي', 'الحوائط الداخلية والخارجية', 'قوة تحمل ممتازة واقتصادي', 'عربيات كاملة — 1–3 ساعات'],
+            ['طوب أسمنتي مصمت', 'الحمامات والمطابخ والأساسات', 'مقاوم للرطوبة والأحمال الثقيلة', 'متوفر يومياً بالتجمع ومدينة نصر'],
+            ['بلوك أبيض خفيف', 'الأدوار العليا والفيلات', 'عزل حراري وصوتي فائق وخفيف الوزن', 'متوفر بمقاسات متعددة']
+          ]
         },
-        privacy: {
-          title: 'سياسة الخصوصية والشحن والاسترجاع — Mawan EG',
-          body: '1. تُستخدم بيانات التواصل (الاسم، البريد، الهاتف، أو موقع التسليم GPS) فقط لتنفيذ طلبات تسعيرة وتوصيل مواد البناء ولا يتم بيعها لأي أطراف خارجية.\n2. يتم التوصيل داخل التجمع الخامس ومدينة نصر ومصر الجديدة والقاهرة الجديدة خلال 1 إلى 3 ساعات، ويحق للعميل المعاينة قبل الدفع والاستبدال الفوري لأي عيب مصنعي.',
-          links: 'تواصل واتساب مباشر | https://wa.me/201025967695',
-          img: ''
+        cement: {
+          cols: ['النوع / الماركة', 'المواصفة', 'الاستخدام المثالي', 'التوفر'],
+          rows: [
+            ['أسمنت طرة / درة 42.5N', 'بورتلاندي عادي ممتاز', 'الخرسانة المسلحة والأعمدة والأسقف', 'إنتاج طازج يومياً'],
+            ['أسمنت السويس / لافارج', 'قوة تماسك عالية', 'المباني والمحارة والتشطيب', 'توريد فوري بالطن والشيكارة'],
+            ['أسمنت مقاوم للكبريتات', 'مقاوم للأملاح والرطوبة', 'الأساسات والقواعد والتربة الرطبة', 'متوفر فوراً للمواقع']
+          ]
+        },
+        paint: {
+          cols: ['الماركة', 'أبرز ميزة', 'مناسب لـ', 'مستلزمات متوفرة'],
+          rows: [
+            ['دهانات جوتن (Jotun)', 'ثبات ألوان وقابلية غسيل فائقة', 'الشقق الفاخرة والواجهات', 'سيلر + معجون + رولات'],
+            ['دهانات GLC', 'تغطية ممتازة وسعر اقتصادي', 'تشطيب الشقق والمشاريع', 'بلاستيك مط وربع لامع'],
+            ['دهانات سايبس (Sipes)', 'متانة عالية وسهولة فرد', 'الحوائط الداخلية والخارجية', 'طقم نقاشة متكامل']
+          ]
+        },
+        steel: {
+          cols: ['الشركة', 'المقاسات', 'المطابقة القياسية', 'الشحن'],
+          rows: [
+            ['حديد عز', '10 / 12 / 16 مم وأكثر', 'أعلى جودة معتمدة للخرسانة', 'توريد مباشر بالطن للموقع'],
+            ['حديد بشاي', 'جميع المقاسات الإنشائية', 'صلابة عالية ومعتمد هندسياً', 'تغطية القاهرة الجديدة ومدينة نصر'],
+            ['حديد المصريين', 'مقاسات الأساسات والأسقف', 'مطابق للكود المصري للبناء', 'شحن سريع مع تفريغ']
+          ]
         }
       };
-      function loadTab(slug) {
-        activeSlug = slug;
-        document.querySelectorAll('.opm-tab').forEach(b => {
-          const on = b.dataset.editPageTab === slug;
-          b.className = 'opm-tab py-2 rounded-xl text-xs font-black ' + (on ? 'bg-brand-500 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200');
-        });
-        const saved = getCustomPages()[slug] || defaults[slug];
-        const tEl = document.getElementById('opm-title');
-        const bEl = document.getElementById('opm-body');
-        const lEl = document.getElementById('opm-links');
-        const iEl = document.getElementById('opm-img-url');
-        const openA = document.getElementById('opm-page-open-link');
-        if (tEl) tEl.value = saved.title || defaults[slug].title;
-        if (bEl) bEl.value = saved.body || defaults[slug].body;
-        if (lEl) lEl.value = saved.links !== undefined ? saved.links : defaults[slug].links;
-        if (iEl) iEl.value = saved.img || '';
-        if (openA) openA.href = slug === 'about' ? 'about.html' : 'privacy.html';
+      function renderQcmp(key) {
+        const wrap = document.getElementById('qcmp-table-wrap');
+        const d = QCMP_DATA[key] || QCMP_DATA.bricks;
+        if (!wrap) return;
+        wrap.innerHTML = `<table class="w-full text-xs sm:text-sm text-right border-collapse">
+          <thead><tr class="bg-navy-900 text-white">${d.cols.map(c => `<th class="p-3 font-black">${c}</th>`).join('')}</tr></thead>
+          <tbody>${d.rows.map(r => `<tr class="border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-navy-950/60">${r.map((cell, i) => `<td class="p-3 ${i === 0 ? 'font-black text-brand-600 dark:text-brand-400' : 'text-slate-700 dark:text-slate-300 font-semibold'}">${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>`;
       }
-      document.getElementById('bar-pages-btn')?.addEventListener('click', () => {
-        document.getElementById('owner-fab-menu')?.classList.add('hidden');
-        loadTab('about');
-        openModal('owner-pages-modal');
-      });
-      document.querySelectorAll('.opm-tab').forEach(btn => {
-        btn.addEventListener('click', () => loadTab(btn.dataset.editPageTab));
-      });
-      document.getElementById('opm-page-save-btn')?.addEventListener('click', async () => {
-        const all = getCustomPages();
-        let imgVal = (document.getElementById('opm-img-url')?.value || '').trim();
-        const f = document.getElementById('opm-img-file')?.files?.[0];
-        if (f && typeof compressFileToDataUrl === 'function') {
-          imgVal = await compressFileToDataUrl(f, 480);
-        }
-        all[activeSlug] = {
-          title: (document.getElementById('opm-title')?.value || '').trim(),
-          body: (document.getElementById('opm-body')?.value || '').trim(),
-          links: (document.getElementById('opm-links')?.value || '').trim(),
-          img: imgVal
-        };
-        saveCustomPages(all);
-        try { if (fbDb) await fbDb.collection('mawan_live').doc('custom_pages').set(all, { merge: true }); } catch (err) {}
-        showToast('✓ تم حفظ ونشر تعديلات الصفحة لجميع الزوار!', 'success');
+      renderQcmp('bricks');
+      document.querySelectorAll('.qcmp-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.qcmp-tab').forEach(b => { b.classList.remove('bg-brand-500','text-white'); b.classList.add('bg-slate-100','dark:bg-slate-800','text-slate-700','dark:text-slate-200'); });
+          btn.classList.add('bg-brand-500','text-white'); btn.classList.remove('bg-slate-100','dark:bg-slate-800','text-slate-700','dark:text-slate-200');
+          renderQcmp(btn.dataset.qcmp);
+        });
       });
     })();
 
-    
-
-    // ==================== LAZY ADMIN ENGINE (Never loaded for regular visitors!) ====================
-    window.__mawanCtx = {
-      get state() { return state; },
-      PRODUCTS, ARTICLES,
-      get fbDb() { return typeof fbDb !== 'undefined' ? fbDb : null; },
-      showToast, openModal, closeModal, syncLiveToFirebase,
-      renderProducts, renderArticles, isPrimaryOwner, copyTextSafe,
-      getExtraAdmins, saveExtraAdmins,
-      applySitePalette: (typeof applySitePalette !== 'undefined' ? applySitePalette : () => {}),
-      applySiteLayout: (typeof applySiteLayout !== 'undefined' ? applySiteLayout : () => {}),
-      applySiteAnim: (typeof applySiteAnim !== 'undefined' ? applySiteAnim : () => {})
-    };
-    window.loadMawanAdminPanel = function() {
-      if (window.__mawanAdminLoaded) return;
-      window.__mawanAdminLoaded = true;
-      const sc = document.createElement('script');
-      sc.src = '/admin-panel.js';
-      sc.defer = true;
-      document.body.appendChild(sc);
-    };
-    if (state.currentUser && state.currentUser.isAdmin) {
-      window.loadMawanAdminPanel();
-    }
-
-
-    safeCreateIcons();
+    lucide.createIcons();
     });
-
-// Register High-Speed Service Worker
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
