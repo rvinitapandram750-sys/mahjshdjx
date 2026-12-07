@@ -198,3 +198,13 @@ window.MAWAN_VERIFIED_BRANCHES = [
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();
+
+// Auto-load mawan-keepalive.js (Zero-reload & Exact Scroll Restore)
+(function loadMawanKeepAlive() {
+  if (document.getElementById('mawan-keepalive-script')) return;
+  var s = document.createElement('script');
+  s.id = 'mawan-keepalive-script';
+  s.src = 'mawan-keepalive.js?v=20261207ka';
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
