@@ -1120,30 +1120,33 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     function renderBranchesAndMarkers() {
       const listEl = document.getElementById('branches-list');
       const quoteSelect = document.getElementById('qf-branch');
-      listEl.innerHTML = state.branches.map(b => {
+      const BRANCH_PHOTOS = { b1: '101714.webp', b2: '101720.webp', b3: '101718.webp' };
+      listEl.innerHTML = state.branches.map((b, idxB) => {
         const active = b.id === state.activeBranchId;
         const phoneIntl = normalizeIntl(b.phone || state.phones[0].number);
+        const photo = b.img || BRANCH_PHOTOS[b.id] || ['101714.webp', '101720.webp', '101718.webp'][idxB % 3];
         return `
-          <div data-branch-card="${b.id}" class="cursor-pointer p-4 rounded-2xl border-2 transition-all ${active ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 shadow-md' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-navy-950 hover:border-brand-500/50'}">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="font-black text-base text-navy-900 dark:text-white flex items-center gap-1.5">
-                  <i data-lucide="map-pin" class="w-4 h-4 text-brand-500 shrink-0"></i>${b.name}
-                </h3>
-                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${b.address}</p>
+          <div data-branch-card="${b.id}" class="cursor-pointer rounded-2xl overflow-hidden border-2 transition-all ${active ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 shadow-md' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/50'}">
+            <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="block relative h-36 w-full overflow-hidden group">
+              <img src="${photo}" alt="${b.name}" loading="eager" decoding="sync" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <div class="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/20 to-transparent"></div>
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-brand-500 text-white text-[11px] font-black shadow inline-flex items-center gap-1">📍 افتح على الخريطة</span>
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-navy-900/90 text-amber-300 text-[11px] font-bold">${b.rating}</span>
+              <div class="absolute bottom-2 right-3 left-3 text-white font-black text-sm truncate">${b.name}</div>
+            </a>
+            <div class="p-3.5">
+              <p class="text-xs text-slate-600 dark:text-slate-400">${b.address}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-800">
+                <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-brand-500 text-white text-xs font-bold inline-flex items-center gap-1">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> خرائط جوجل
+                </a>
+                <a href="tel:+${phoneIntl}" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center gap-1">
+                  <i data-lucide="phone" class="w-3.5 h-3.5"></i> ${b.phone}
+                </a>
+                <a href="https://wa.me/${phoneIntl}?text=السلام%20عليكم%20ورحمة%20الله%20وبركاته%20%F0%9F%91%8B%0Aأنا%20جاي%20من%20موقع%20موان%20التجمع%20الخامس%20الإلكتروني%20(موان%20لمواد%20البناء).%0Aأريد%20الاستفسار%20عن%20أسعار%20اليوم%20والتوصيل%20للموقع." target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1">
+                  <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
+                </a>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[11px] font-bold shrink-0">${b.rating}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
-              <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-brand-500 text-white text-xs font-bold inline-flex items-center gap-1">
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i> خرائط جوجل
-              </a>
-              <a href="tel:+${phoneIntl}" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center gap-1">
-                <i data-lucide="phone" class="w-3.5 h-3.5"></i> ${b.phone}
-              </a>
-              <a href="https://wa.me/${phoneIntl}?text=السلام%20عليكم%20ورحمة%20الله%20وبركاته%20%F0%9F%91%8B%0Aأنا%20جاي%20من%20موقع%20موان%20التجمع%20الخامس%20الإلكتروني%20(موان%20لمواد%20البناء).%0Aأريد%20الاستفسار%20عن%20أسعار%20اليوم%20والتوصيل%20للموقع." target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1">
-                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> واتساب
-              </a>
             </div>
           </div>`;
       }).join('');
@@ -1178,8 +1181,12 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       if (activeB) {
         const titleEl = document.getElementById('active-map-title');
         const linkEl = document.getElementById('open-active-map-direct');
+        const gmapIframe = document.getElementById('mawan-gmap-iframe');
         if (titleEl) titleEl.textContent = `${activeB.name} — ${activeB.address}`;
         if (linkEl) linkEl.href = activeB.mapsUrl;
+        if (gmapIframe && activeB.lat && activeB.lng) {
+          gmapIframe.src = `https://maps.google.com/maps?q=${activeB.lat},${activeB.lng}&z=15&output=embed&hl=ar`;
+        }
       }
       safeCreateIcons();
     }
