@@ -168,9 +168,116 @@ window.MAWAN_VERIFIED_BRANCHES = [
   }
 })();
 
-// Auto-connect Ahmed Naser CV & new article into index.html with ZERO edits to index.html
-(function connectAhmedNaserAndArticle() {
-  function run() {
+// ==================== MAWAN AUTO-PATCH: TYPO + DARK MODE + KEEP-ALIVE + AHMED NASER ====================
+(function initMawanAutoPatch() {
+  if (window.__mawanAutoPatchLoaded) return;
+  window.__mawanAutoPatchLoaded = true;
+
+  // 1. Fix Dark Mode Contrast in Hero (.blueprint-bg) & Dropdown Menu Buttons
+  if (!document.getElementById('mawan-dark-fix-css')) {
+    var st = document.createElement('style');
+    st.id = 'mawan-dark-fix-css';
+    st.textContent =
+      'html.dark #hero, html.dark .blueprint-bg {' +
+      '  background-color: #050a18 !important;' +
+      '  background-image: radial-gradient(circle at 20% 20%, rgba(249,115,22,0.14), transparent 45%),' +
+      '    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),' +
+      '    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px) !important;' +
+      '  background-size: 100% 100%, 32px 32px, 32px 32px !important;' +
+      '  color: #f8fafc !important;' +
+      '}' +
+      'html.dark #hero h1, html.dark #hero h2, html.dark #hero p { color: #f8fafc !important; }' +
+      'html.dark header [id*="menu"] a, html.dark header [id*="menu"] button,' +
+      'html.dark #mobile-menu a, html.dark #mobile-menu button,' +
+      'html.dark #mobile-hub a, html.dark #mobile-hub button {' +
+      '  color: #f1f5f9 !important;' +
+      '}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // 2. Keep-Alive & Exact Scroll Restore (Zero White Screen / Zero Reload on Back)
+  var KEY_Y = 'mawan_exact_scroll_y';
+  var KEY_TS = 'mawan_exact_scroll_ts';
+  var MAX_AGE = 1000 * 60 * 30;
+
+  try {
+    var isDark = document.documentElement.classList.contains('dark') || localStorage.getItem('mawan_theme') === 'dark';
+    document.documentElement.style.backgroundColor = isDark ? '#020617' : '#f8fafc';
+  } catch (e) {}
+
+  function saveScrollNow() {
+    try {
+      var y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      sessionStorage.setItem(KEY_Y, String(Math.round(y)));
+      sessionStorage.setItem(KEY_TS, String(Date.now()));
+    } catch (e) {}
+  }
+
+  var scrollTimer = null;
+  window.addEventListener('scroll', function () {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(function () { scrollTimer = null; saveScrollNow(); }, 120);
+  }, { passive: true });
+  window.addEventListener('pagehide', saveScrollNow);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      saveScrollNow();
+    } else if (document.visibilityState === 'visible') {
+      try {
+        if (window.__mawanLeafletMap && typeof window.__mawanLeafletMap.invalidateSize === 'function') {
+          window.__mawanLeafletMap.invalidateSize(false);
+        }
+      } catch (e) {}
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('a[href], button[data-branch], [data-map-url]');
+    if (!link) return;
+    saveScrollNow();
+    if (link.tagName === 'A') {
+      var href = link.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(href) && href.indexOf(location.host) === -1) {
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
+      }
+    }
+  }, true);
+
+  function restoreExactScroll() {
+    try {
+      if (location.hash && location.hash.length > 1) return;
+      var ts = parseInt(sessionStorage.getItem(KEY_TS) || '0', 10);
+      var y = parseInt(sessionStorage.getItem(KEY_Y) || '0', 10);
+      if (!y || y < 60 || (Date.now() - ts) > MAX_AGE) return;
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      var jump = function () { window.scrollTo({ top: y, left: 0, behavior: 'auto' }); };
+      jump();
+      requestAnimationFrame(jump);
+      setTimeout(jump, 120);
+      setTimeout(jump, 320);
+    } catch (e) {}
+  }
+
+  window.addEventListener('pageshow', function () {
+    restoreExactScroll();
+    try {
+      if (window.__mawanLeafletMap && typeof window.__mawanLeafletMap.invalidateSize === 'function') {
+        setTimeout(function () { window.__mawanLeafletMap.invalidateSize(false); }, 150);
+      }
+    } catch (e) {}
+  });
+
+  // 3. Fix Typo ("التجمع الخامش" -> "التجمع الخامس") + Add Developer Badge & Article Links
+  function patchDom() {
+    restoreExactScroll();
+
+    var hero = document.getElementById('hero');
+    if (hero && hero.innerHTML.indexOf('الخامش') !== -1) {
+      hero.innerHTML = hero.innerHTML.replace(/التجمع الخامش/g, 'التجمع الخامس');
+    }
+
     var f = document.querySelector('footer');
     if (f && !document.getElementById('mawan-dev-credit-link')) {
       var wrap = document.createElement('div');
@@ -195,16 +302,7 @@ window.MAWAN_VERIFIED_BRANCHES = [
       artSec.appendChild(bar);
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-  else run();
-})();
 
-// Auto-load mawan-keepalive.js (Zero-reload & Exact Scroll Restore)
-(function loadMawanKeepAlive() {
-  if (document.getElementById('mawan-keepalive-script')) return;
-  var s = document.createElement('script');
-  s.id = 'mawan-keepalive-script';
-  s.src = 'mawan-keepalive.js?v=20261207ka';
-  s.defer = true;
-  (document.head || document.documentElement).appendChild(s);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', patchDom);
+  else patchDom();
 })();
