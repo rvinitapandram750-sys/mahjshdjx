@@ -638,7 +638,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       grid.innerHTML = CATEGORIES.map((c, idx) => `
         <button type="button" data-select-cat="${c.id}" style="transition-delay:${idx * 35}ms" class="card-hover reveal reveal-scale group text-right relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
+            <img loading="lazy" decoding="async" width="400" height="300" src="${c.img}" alt="${seoAlt(c.name, idx || 0)}" class="img-zoom w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/25 to-transparent"></div>
             <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-extrabold shadow">${c.badge}</span>
             <div class="absolute bottom-2.5 right-2.5 left-2.5 text-white">
@@ -685,7 +685,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         return `
           <article class="card-hover rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
             <div class="relative aspect-[4/3] overflow-hidden cursor-pointer" data-quick-view="${p.id}">
-              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+              <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
               <span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-lg bg-navy-900/85 backdrop-blur text-white text-[10px] font-black tracking-wide border border-brand-400/60 shadow">موان التجمع الخامس</span>
               <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full ${tagColor} text-white text-[11px] font-extrabold shadow">${tagLabel}</span>
               <div class="absolute top-3 left-3 flex flex-col gap-1.5">
@@ -735,7 +735,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.getElementById('articles-grid').innerHTML = filtered.map(a => `
         <article class="card-hover reveal rounded-3xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
           <div class="aspect-[4/3] overflow-hidden relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
+            <img loading="lazy" decoding="async" width="400" height="250" data-wy-art-img="${a.id}" src="${a.img}" alt="${seoAlt(a.title, a.id ? String(a.id).length : 0)}" class="img-zoom w-full h-full object-cover" />
             <button type="button" data-wy-art-img="${a.id}" class="wysiwyg-only absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-brand-500 text-white text-[10px] font-black shadow">🖼️ تغيير الصورة</button>
             <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-navy-900/90 text-white text-[11px] font-bold">${a.category}</span>
           </div>
@@ -821,7 +821,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-brand-500 font-bold mt-0.5">الوحدة: ${p.unit} • تسعيرة يومية</div>
@@ -862,7 +862,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         if (!p) return '';
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 items-center">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <div class="font-bold text-sm truncate">${p.name}</div>
               <div class="text-xs text-emerald-600 dark:text-emerald-400 font-bold">متوفر للتوريد الفوري</div>
@@ -883,7 +883,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         <div class="grid sm:grid-cols-${Math.min(items.length, 3)} gap-4">
           ${items.map(p => `
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-800 space-y-2">
-              <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
+              <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-32 object-cover rounded-xl" />
               <div class="font-black text-sm">${p.name}</div>
               <div class="text-xs text-slate-500">${p.catName} • ${p.unit}</div>
               <div class="text-xs font-extrabold text-brand-500">تسعيرة فورية حسب الكمية</div>
@@ -1128,7 +1128,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         return `
           <div data-branch-card="${b.id}" class="cursor-pointer rounded-2xl overflow-hidden border-2 transition-all ${active ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 shadow-md' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500/50'}">
             <a href="${b.mapsUrl}" target="_blank" rel="noopener" class="block relative h-36 w-full overflow-hidden group">
-              <img src="${photo}" alt="${b.name}" loading="eager" decoding="sync" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              <img src="${photo}" alt="${b.name}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               <div class="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/20 to-transparent"></div>
               <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-brand-500 text-white text-[11px] font-black shadow inline-flex items-center gap-1">📍 افتح على الخريطة</span>
               <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-navy-900/90 text-amber-300 text-[11px] font-bold">${b.rating}</span>
@@ -1202,7 +1202,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.getElementById('product-modal-body').innerHTML = `
         <div class="grid sm:grid-cols-2">
           <div class="relative">
-            <img loading="eager" decoding="async" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
+            <img loading="lazy" decoding="async" width="400" height="300" src="${p.img}" alt="${seoAlt(p.name, p.id ? String(p.id).length : 0)}" class="w-full h-64 sm:h-full object-cover" />
             <div class="absolute top-3 right-3 left-3 flex items-center justify-between">
               <span class="px-3 py-1 rounded-xl bg-navy-900/90 backdrop-blur text-white text-xs font-black border border-brand-400 shadow-lg">موان التجمع الخامس</span>
             </div>
