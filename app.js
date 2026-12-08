@@ -1774,9 +1774,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           }
         });
         box.addEventListener('paste', (e) => {
-          e.preventDefault();
           const pasted = (e.clipboardData || window.clipboardData).getData('text');
-          if (pasted) applyOtpCascade(pasted);
+          if (pasted) setTimeout(() => applyOtpCascade(pasted), 0);
         });
       });
 
