@@ -1,17 +1,26 @@
-// Mawan EG Service Worker v3 (Network-First for Code/HTML, Cache-First for Images)
-const CACHE_NAME = 'mawan-promax-v3';
+// ==================== MAWAN HIGH-SPEED SERVICE WORKER (EXTERNAL CACHE) ====================
+const CACHE_NAME = 'mawan-fast-v20261208';
+const PRECACHE_URLS = [
+  '/',
+  '/style.css',
+  '/app.js?v=20261207sat',
+  '/mawan-maps.js?v=20261207sat',
+  '/logo.webp',
+  '/101714.webp'
+];
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {})).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -19,26 +28,32 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/sitemap.xml' || url.pathname === '/owner-diagnostics.html' || url.pathname.startsWith('/__/')) return;
 
-  // Code files (JS/CSS/HTML): ALWAYS Network-First so GitHub updates apply immediately!
-  if (/\.(js|css|html)$/i.test(url.pathname) || url.pathname === '/') {
+  // Cache-first for static images, CSS, JS
+  if (/\.(webp|png|jpg|jpeg|svg|ico|css|js|woff2?)(\?.*)?$/i.test(url.pathname + url.search)) {
     event.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((c) => c.put(req, res.clone()));
-        return res;
-      }).catch(() => caches.match(req))
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        });
+      })
     );
     return;
   }
 
-  // Images: Cache-First for instant scroll
-  if (/\.(webp|png|jpg|jpeg|ico)$/i.test(url.pathname)) {
-    event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
-        if (res && res.ok) caches.open(CACHE_NAME).then((c) => c.put(req, res.clone()));
-        return res;
-      }))
-    );
-  }
+  // Network-first with fast cache fallback for HTML pages
+  event.respondWith(
+    fetch(req).then((res) => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req))
+  );
 });
