@@ -1544,7 +1544,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       const googleDirBtn = document.getElementById('otp-google-direct-btn');
       if (googleDirBtn) {
         googleDirBtn.addEventListener('click', () => {
-          if (!fbAuth && typeof firebase !== 'undefined') initFirebaseLive();
+          if (!fbAuth && typeof firebase !== 'undefined') { initFirebaseLive(); initFirebaseAuth(); }
           if (!fbAuth) {
             showToast('يرجى الانتظار لحظة أو الدخول بالبريد وكلمة المرور بالأسفل.', 'info');
             return;
@@ -2431,8 +2431,6 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       if (typeof firebase === 'undefined') return;
       try {
         if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
-        fbAuth = firebase.auth();
-        try { fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
         fbDb = firebase.firestore();
 
         // Real-time listener: EVERY visitor automatically receives live updates saved by the Owner!
@@ -2466,6 +2464,23 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           if (d.promo) applyPromoBanner(d.promo.pct, d.promo.text, d.promo.visible);
         }, () => {});
 
+        const hasSession = (() => {
+          try {
+            return Boolean(state.currentUser) ||
+              Object.keys(localStorage).some(k => k.startsWith('firebase:authUser')) ||
+              /apiKey=|oauth/i.test(location.search + location.hash);
+          } catch (e) { return false; }
+        })();
+        if (hasSession) initFirebaseAuth();
+      } catch (e) {}
+    }
+
+    function initFirebaseAuth() {
+      if (fbAuth || typeof firebase === 'undefined') return;
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+        fbAuth = firebase.auth();
+        try { fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
         fbAuth.getRedirectResult().then((res) => {
           if (res && res.user && res.user.email) {
             const em = res.user.email.toLowerCase();
@@ -2474,7 +2489,6 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
             if (isOwner) enableOwnerBar(true);
           }
         }).catch(() => {});
-
         fbAuth.onAuthStateChanged((user) => {
           if (user && user.email) {
             const em = user.email.toLowerCase();
@@ -2487,6 +2501,11 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         });
       } catch (e) {}
     }
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('[data-open-modal="account-modal"], #google-signin-btn')) {
+        initFirebaseAuth();
+      }
+    }, true);
 
     async function syncLiveToFirebase(showNotice = true) {
       saveState();
