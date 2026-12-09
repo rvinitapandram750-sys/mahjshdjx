@@ -1,0 +1,123 @@
+name: Auto Update Sitemap & Clean SEO Links
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  update-seo-sitemap:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clean .html canonicals & rebuild sitemap.xml
+        run: |
+          python3 - << 'EOF'
+          import glob
+          import os
+          import re
+          from datetime import date
+
+          DOMAIN = "https://mawan-eg.com"
+          EXCLUDE_HTML = {"login.html", "owner-diagnostics.html", "404.html"}
+          TODAY = date.today().isoformat()
+
+          html_files = sorted(glob.glob("*.html"))
+
+          # 1. Clean canonical, og:url, and internal .html links without touching CSS/JS/performance
+          for fn in html_files:
+              if fn.startswith("google") or fn in EXCLUDE_HTML:
+                  continue
+              with open(fn, "r", encoding="utf-8", errors="ignore") as f:
+                  original = f.read()
+
+              updated = re.sub(
+                  r'(rel=["\']canonical["\'][^>]*href=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'])',
+                  r'\1\2',
+                  original,
+              )
+              updated = re.sub(
+                  r'(href=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'][^>]*rel=["\']canonical["\'])',
+                  r'\1\2',
+                  updated,
+              )
+              updated = re.sub(
+                  r'(property=["\']og:url["\'][^>]*content=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'])',
+                  r'\1\2',
+                  updated,
+              )
+              updated = re.sub(
+                  r'href=["\'](?!https?://|mailto:|tel:|#|owner-diagnostics\.html|login\.html|google[a-z0-9]+\.html)([^"\'/?#]+)\.html(["\'])',
+                  r'href="/\1\2',
+                  updated,
+              )
+
+              if updated != original:
+                  with open(fn, "w", encoding="utf-8") as f:
+                      f.write(updated)
+
+          # 2. Rebuild sitemap.xml with clean extensionless URLs
+          def priority_for(name):
+              if name == "index.html":
+                  return "1.0"
+              if name.startswith("area-"):
+                  return "0.9"
+              if name.startswith("product-") or name.startswith("article-"):
+                  return "0.8"
+              if name.startswith("local-"):
+                  return "0.7"
+              return "0.6"
+
+          def sort_key(name):
+              if name == "index.html":
+                  return (0, name)
+              if name.startswith("area-"):
+                  return (1, name)
+              if name.startswith("product-"):
+                  return (2, name)
+              if name.startswith("article-"):
+                  return (3, name)
+              if name.startswith("local-"):
+                  return (4, name)
+              return (5, name)
+
+          sitemap_pages = [
+              fn for fn in html_files
+              if not fn.startswith("google") and fn not in EXCLUDE_HTML
+          ]
+          sitemap_pages.sort(key=sort_key)
+
+          lines = [
+              '<?xml version="1.0" encoding="UTF-8"?>',
+              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ]
+          for fn in sitemap_pages:
+              slug = "" if fn == "index.html" else fn[:-5]
+              loc = f"{DOMAIN}/{slug}"
+              prio = priority_for(fn)
+              lines.append(
+                  f"  <url><loc>{loc}</loc><lastmod>{TODAY}</lastmod>"
+                  f"<changefreq>weekly</changefreq><priority>{prio}</priority></url>"
+              )
+          lines.append("</urlset>")
+
+          with open("sitemap.xml", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+
+      - name: Commit and push updated sitemap & SEO tags
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add sitemap.xml *.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-update sitemap.xml & clean canonical URLs [skip ci]"
+            git push
+          fi
