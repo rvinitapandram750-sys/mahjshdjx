@@ -118,6 +118,6 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add sitemap.xml *.html
           if ! git diff --cached --quiet; then
-            git commit -m "Auto-update sitemap.xml & clean canonical URLs [skip ci]"
+            git commit -m "Auto-update sitemap.xml & clean canonical URLs"
             git push
           fi
