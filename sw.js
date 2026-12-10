@@ -1,9 +1,9 @@
-// ==================== MAWAN HIGH-SPEED SERVICE WORKER (EXTERNAL CACHE) ====================
-const CACHE_NAME = 'mawan-fast-v20261208';
+// ==================== MAWAN HIGH-SPEED SERVICE WORKER (NETWORK-FIRST CODE, CACHE-FIRST MEDIA) ====================
+const CACHE_NAME = 'mawan-fast-v20261210-v2';
 const PRECACHE_URLS = [
   '/',
   '/style.css',
-  '/app.js?v=20261207sat',
+  '/app.js?v=20261210v2',
   '/mawan-maps.js?v=20261207sat',
   '/logo.webp',
   '/101714.webp'
@@ -29,8 +29,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static images, CSS, JS
-  if (/\.(webp|png|jpg|jpeg|svg|ico|css|js|woff2?)(\?.*)?$/i.test(url.pathname + url.search)) {
+  // Cache-first ONLY for static images & fonts
+  if (/\.(webp|png|jpg|jpeg|svg|ico|woff2?)(\?.*)?$/i.test(url.pathname + url.search)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with fast cache fallback for HTML pages
+  // Network-first for HTML, JS, CSS so updates appear immediately on refresh
   event.respondWith(
     fetch(req).then((res) => {
       if (res && res.ok) {
