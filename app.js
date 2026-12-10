@@ -2436,9 +2436,26 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
         fbDb.collection('mawan_live').doc('site_data').onSnapshot((snap) => {
           if (!snap.exists) return;
           const d = snap.data();
+          if (d.palette) {
+            try { localStorage.setItem('mawan_site_palette', d.palette); } catch (e) {}
+            if (typeof applySitePalette === 'function') applySitePalette(d.palette, false);
+          }
+          if (d.layout) {
+            try { localStorage.setItem('mawan_site_layout', d.layout); } catch (e) {}
+            if (typeof applySiteLayout === 'function') applySiteLayout(d.layout, false);
+          }
+          if (d.anim) {
+            try { localStorage.setItem('mawan_site_anim', d.anim); } catch (e) {}
+            if (typeof applySiteAnim === 'function') applySiteAnim(d.anim, false);
+          }
+          if (d.brandName) {
+            try { localStorage.setItem('mawan_brand_name', d.brandName); } catch (e) {}
+            const bnEl = document.getElementById('site-brand-name');
+            if (bnEl) bnEl.textContent = d.brandName;
+          }
           if (d.heroTitle) {
-            const h1 = document.getElementById('hero-main-heading');
-            if (h1) h1.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) n.textContent = d.heroTitle + ' '; });
+            const rot = document.getElementById('rotating-material');
+            if (rot) rot.textContent = d.heroTitle;
           }
           if (d.heroDesc) {
             const hd = document.getElementById('hero-main-desc');
@@ -2508,14 +2525,33 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
 
     async function syncLiveToFirebase(showNotice = true) {
       saveState();
+      const curHeroDesc = (document.getElementById('hero-main-desc')?.textContent || '').trim();
+      const curHeroImg = document.getElementById('hero-main-img')?.src || '';
+      const curHeroTitle = (document.getElementById('rotating-material')?.textContent || '').trim();
+      const curBrand = (document.getElementById('site-brand-name')?.textContent || '').trim();
+      const curPalette = localStorage.getItem('mawan_site_palette') || 'orange-white';
+      const curLayout = localStorage.getItem('mawan_site_layout') || 'classic';
+      const curAnim = localStorage.getItem('mawan_site_anim') || 'smooth';
       try {
         localStorage.setItem('mawan_products_v7', JSON.stringify(PRODUCTS));
         localStorage.setItem('mawan_articles_v7', JSON.stringify(ARTICLES));
+        localStorage.setItem('mawan_hero_overrides_v1', JSON.stringify({
+          heroDesc: curHeroDesc,
+          heroImg: curHeroImg,
+          heroTitle: curHeroTitle
+        }));
       } catch (e) {}
       if (fbDb) {
         try {
           await fbDb.collection('mawan_live').doc('site_data').set({
-            heroDesc: (document.getElementById('hero-main-desc')?.textContent || '').trim(),
+            heroDesc: curHeroDesc,
+            heroImg: curHeroImg,
+            heroTitle: curHeroTitle,
+            brandName: curBrand,
+            palette: curPalette,
+            layout: curLayout,
+            anim: curAnim,
+            theme: state.theme,
             products: PRODUCTS,
             articles: ARTICLES,
             phones: state.phones,
@@ -2604,12 +2640,18 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
     }
 
     function wireOwnerWysiwyg() {
-      // Load any locally saved custom products/articles
+      // Load any locally saved custom products/articles/hero overrides
       try {
         const sp = localStorage.getItem('mawan_products_v7');
         if (sp) { const arr = JSON.parse(sp); if (Array.isArray(arr) && arr.length) { PRODUCTS.length = 0; arr.forEach(x => PRODUCTS.push(x)); renderProducts(); } }
         const sa = localStorage.getItem('mawan_articles_v7');
         if (sa) { const arr = JSON.parse(sa); if (Array.isArray(arr) && arr.length) { ARTICLES.length = 0; arr.forEach(x => ARTICLES.push(x)); renderArticles(); } }
+        const sh = JSON.parse(localStorage.getItem('mawan_hero_overrides_v1') || 'null');
+        if (sh) {
+          if (sh.heroDesc) { const hd = document.getElementById('hero-main-desc'); if (hd) hd.textContent = sh.heroDesc; }
+          if (sh.heroImg) { const hi = document.getElementById('hero-main-img'); if (hi) hi.src = sh.heroImg; }
+          if (sh.heroTitle) { const rot = document.getElementById('rotating-material'); if (rot) rot.textContent = sh.heroTitle; }
+        }
       } catch (e) {}
 
       if (state.currentUser && state.currentUser.isAdmin) enableOwnerBar(true);
@@ -3058,8 +3100,10 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       else if (persist) state.theme = 'light';
       applyTheme();
       if (persist) {
+        saveState();
         try { localStorage.setItem('mawan_site_palette', p); } catch (e) {}
-        showToast('تم تغيير ألوان الموقع بنجاح 🎨', 'success');
+        if (fbDb) { try { fbDb.collection('mawan_live').doc('site_data').set({ palette: p, theme: state.theme, updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {} }
+        showToast('تم تغيير ألوان الموقع وحفظها بنجاح 🎨', 'success');
       }
     }
     function applySiteLayout(layoutId, persist = true) {
@@ -3067,7 +3111,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.documentElement.setAttribute('data-layout', l);
       if (persist) {
         try { localStorage.setItem('mawan_site_layout', l); } catch (e) {}
-        showToast('تم تغيير شكل الموقع بالكامل ✨', 'success');
+        if (fbDb) { try { fbDb.collection('mawan_live').doc('site_data').set({ layout: l, updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {} }
+        showToast('تم تغيير شكل الموقع وحفظه بالكامل ✨', 'success');
       }
     }
     function applySiteAnim(animId, persist = true) {
@@ -3075,7 +3120,8 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       document.documentElement.setAttribute('data-anim', a);
       if (persist) {
         try { localStorage.setItem('mawan_site_anim', a); } catch (e) {}
-        showToast('تم تفعيل حركة السحب والأنيميشن 📱', 'success');
+        if (fbDb) { try { fbDb.collection('mawan_live').doc('site_data').set({ anim: a, updatedAt: new Date().toISOString() }, { merge: true }); } catch (e) {} }
+        showToast('تم تفعيل حركة السحب والأنيميشن وحفظها 📱', 'success');
       }
     }
     try {
