@@ -982,7 +982,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
           lbl: 'حجم الخرسانة المطلوب (متر مكعب م³)',
           opts: [
             ['standard', 'خرسانة مسلحة قياسية (350 كجم/م³ — 7 شكاير)'],
-            ['heavy', 'خرسانة عالية المقاومة (400 كجم/م³ — 8 شكاير)'],
+            ['heavy', 'خرسانة عالية المقاومة (750 كجم/م³ — 15 شيكارة)'],
             ['plain', 'خرسانة عادية (250 كجم/م³ — 5 شكاير)']
           ]
         },
@@ -1032,7 +1032,7 @@ window.isAnyOwnerEmail = isAnyOwnerEmail;
       let cards = [];
       let summaryLines = [];
       if (state.calcMode === 'concrete') {
-        const bagsPerM3 = grade === 'heavy' ? 8 : grade === 'plain' ? 5 : 7;
+        const bagsPerM3 = grade === 'heavy' ? 15 : grade === 'plain' ? 5 : 7;
         const bags = Math.ceil(val * bagsPerM3 * 1.05);
         const sand = (val * 0.42).toFixed(1);
         const grit = (val * 0.84).toFixed(1);
