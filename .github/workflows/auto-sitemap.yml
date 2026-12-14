@@ -51,9 +51,9 @@ jobs:
           def categorize(fn):
               if fn.startswith("area-"):
                   return "المناطق والتوصيل"
-              if fn.startswith("cement-") or fn.startswith("white-cement") or fn.startswith("steel-") or fn.startswith("bricks-") or fn.startswith("sand-"):
+              if fn.startswith(("cement-", "white-cement", "steel-", "bricks-", "sand-")):
                   return "الأسمنت والحديد ومواد البناء"
-              if fn.startswith("ceramics-") or fn.startswith("chemicals-") or fn.startswith("waterproofing-") or fn.startswith("interlock-") or fn.startswith("scaffolding-") or fn.startswith("product-"):
+              if fn.startswith(("ceramics-", "chemicals-", "waterproofing-", "interlock-", "scaffolding-", "product-")):
                   return "التشطيبات والمنتجات"
               if fn.startswith("article-"):
                   return "المقالات والأدلة الإرشادية"
@@ -61,30 +61,37 @@ jobs:
                   return "التوكيلات والبراندات المحلية"
               return "صفحات أخرى"
 
-          # 1. Collect all indexable HTML files (excluding directory.html which we regenerate)
           all_html = sorted(glob.glob("*.html"))
           indexable = [fn for fn in all_html if is_indexable(fn) and fn != "directory.html"]
 
-          # Add noindex to excluded utility pages so Google ignores them
           for ex_fn in EXCLUDE_HTML:
               if os.path.exists(ex_fn):
                   with open(ex_fn, "r", encoding="utf-8", errors="ignore") as f:
                       txt = f.read()
                   if 'name="robots"' not in txt.lower() and "</head>" in txt.lower():
-                      txt = re.sub(r"</head>", '  <meta name="robots" content="noindex, nofollow" />\n</head>', txt, count=1, flags=re.I)
+                      txt = re.sub(
+                          r"</head>",
+                          '  <meta name="robots" content="noindex, nofollow" />\n</head>',
+                          txt,
+                          count=1,
+                          flags=re.I,
+                      )
                       with open(ex_fn, "w", encoding="utf-8") as f:
                           f.write(txt)
 
-          # Read metadata for all indexable pages
           pages_meta = []
           for fn in indexable:
               with open(fn, "r", encoding="utf-8", errors="ignore") as f:
                   txt = f.read()
               slug = "" if fn == "index.html" else fn[:-5]
               href = "/" if slug == "" else "/" + urllib.parse.quote(slug, safe="/-")
-              title = extract_title(txt, fn)
-              cat = categorize(fn)
-              pages_meta.append({"fn": fn, "slug": slug, "href": href, "title": title, "cat": cat})
+              pages_meta.append({
+                  "fn": fn,
+                  "slug": slug,
+                  "href": href,
+                  "title": extract_title(txt, fn),
+                  "cat": categorize(fn),
+              })
 
           by_cat = {}
           for p in pages_meta:
@@ -92,7 +99,6 @@ jobs:
                   continue
               by_cat.setdefault(p["cat"], []).append(p)
 
-          # 2. Generate clean directory.html hub linking ALL indexable pages (fixes Orphan Pages!)
           cat_order = [
               "المناطق والتوصيل",
               "الأسمنت والحديد ومواد البناء",
@@ -117,44 +123,44 @@ jobs:
                   f'    </section>'
               )
 
-          dir_html = f'''<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دليل صفحات ومنتجات ومناطق موان مصر | موان التجمع الخامس</title>
-  <meta name="description" content="الدليل الكامل لجميع صفحات مواد البناء والأسمنت والحديد والتشطيبات ومناطق التوصيل والمقالات الإرشادية من موان مصر." />
-  <link rel="canonical" href="{DOMAIN}/directory" />
-  <meta property="og:url" content="{DOMAIN}/directory" />
-  <meta property="og:title" content="دليل صفحات ومنتجات ومناطق موان مصر" />
-  <style>
-    body{{font-family:system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;margin:0;padding:24px 16px;line-height:1.7}}
-    .wrap{{max-width:1100px;margin:0 auto}}
-    header{{background:#0F1769;color:#fff;padding:24px;border-radius:16px;margin-bottom:24px}}
-    header h1{{margin:0 0 8px;font-size:1.6rem}}
-    header a{{color:#F97316;text-decoration:none;font-weight:700}}
-    .cat-box{{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:20px;margin-bottom:18px}}
-    .cat-box h2{{margin:0 0 12px;color:#0F1769;font-size:1.2rem;border-bottom:2px solid #F97316;padding-bottom:6px;display:inline-block}}
-    ul{{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;list-style:none;padding:0;margin:0}}
-    li a{{display:block;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;color:#0F1769;text-decoration:none;font-size:.95rem;transition:all .15s}}
-    li a:hover{{border-color:#F97316;color:#F97316;background:#FFF7ED}}
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <h1>دليل صفحات ومنتجات ومناطق موان مصر</h1>
-      <p>تصفح جميع صفحات مواد البناء والأسعار ومناطق التوصيل في القاهرة الجديدة والتجمع الخامس. <a href="/">العودة للصفحة الرئيسية</a></p>
-    </header>
-{chr(10).join(sections_html)}
-  </div>
-</body>
-</html>
-'''
+          dir_lines = [
+              '<!DOCTYPE html>',
+              '<html lang="ar" dir="rtl">',
+              '<head>',
+              '  <meta charset="UTF-8" />',
+              '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+              '  <title>دليل صفحات ومنتجات ومناطق موان مصر | موان التجمع الخامس</title>',
+              '  <meta name="description" content="الدليل الكامل لجميع صفحات مواد البناء والأسمنت والحديد والتشطيبات ومناطق التوصيل والمقالات الإرشادية من موان مصر." />',
+              f'  <link rel="canonical" href="{DOMAIN}/directory" />',
+              f'  <meta property="og:url" content="{DOMAIN}/directory" />',
+              '  <meta property="og:title" content="دليل صفحات ومنتجات ومناطق موان مصر" />',
+              '  <style>',
+              '    body{font-family:system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;margin:0;padding:24px 16px;line-height:1.7}',
+              '    .wrap{max-width:1100px;margin:0 auto}',
+              '    header{background:#0F1769;color:#fff;padding:24px;border-radius:16px;margin-bottom:24px}',
+              '    header h1{margin:0 0 8px;font-size:1.6rem}',
+              '    header a{color:#F97316;text-decoration:none;font-weight:700}',
+              '    .cat-box{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:20px;margin-bottom:18px}',
+              '    .cat-box h2{margin:0 0 12px;color:#0F1769;font-size:1.2rem;border-bottom:2px solid #F97316;padding-bottom:6px;display:inline-block}',
+              '    ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;list-style:none;padding:0;margin:0}',
+              '    li a{display:block;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;color:#0F1769;text-decoration:none;font-size:.95rem}',
+              '    li a:hover{border-color:#F97316;color:#F97316;background:#FFF7ED}',
+              '  </style>',
+              '</head>',
+              '<body>',
+              '  <div class="wrap">',
+              '    <header>',
+              '      <h1>دليل صفحات ومنتجات ومناطق موان مصر</h1>',
+              '      <p>تصفح جميع صفحات مواد البناء والأسعار ومناطق التوصيل في القاهرة الجديدة والتجمع الخامس. <a href="/">العودة للصفحة الرئيسية</a></p>',
+              '    </header>',
+              "\n".join(sections_html),
+              '  </div>',
+              '</body>',
+              '</html>',
+          ]
           with open("directory.html", "w", encoding="utf-8") as f:
-              f.write(dir_html)
+              f.write("\n".join(dir_lines) + "\n")
 
-          # 3. Clean canonicals, og:url, .html links, and inject related internal links
           for idx, p in enumerate(pages_meta):
               fn = p["fn"]
               slug = p["slug"]
@@ -164,8 +170,6 @@ jobs:
                   original = f.read()
 
               updated = original
-
-              # Remove .html from canonical & og:url
               updated = re.sub(
                   r'(rel=["\']canonical["\'][^>]*href=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'])',
                   r'\1\2',
@@ -181,18 +185,14 @@ jobs:
                   r'\1\2',
                   updated,
               )
-              # Clean index.html -> /
               updated = updated.replace(f"{DOMAIN}/index.html", f"{DOMAIN}/")
               updated = re.sub(r'href=["\']/?index\.html["\']', 'href="/"', updated)
-
-              # Clean internal .html links (except utility pages)
               updated = re.sub(
                   r'href=["\'](?!https?://|mailto:|tel:|#|/?owner-diagnostics\.html|/?login\.html|/?google[a-z0-9]+\.html)/?([^"\'/?#]+)\.html(["\'])',
                   r'href="/\1\2',
                   updated,
               )
 
-              # Ensure canonical exists
               if not re.search(r'rel=["\']canonical["\']', updated, re.I) and "</head>" in updated.lower():
                   updated = re.sub(
                       r"</head>",
@@ -202,7 +202,6 @@ jobs:
                       flags=re.I,
                   )
 
-              # Link directory.html from index.html footer (idempotent)
               if fn == "index.html":
                   dir_block = (
                       '<!-- MAWAN-DIR-START -->'
@@ -217,12 +216,10 @@ jobs:
                   elif "</body>" in updated.lower():
                       updated = re.sub(r"</body>", dir_block + "\n</body>", updated, count=1, flags=re.I)
               else:
-                  # Inject 6 related internal links + directory link into every subpage (idempotent)
                   same_cat = [x for x in by_cat.get(p["cat"], []) if x["fn"] != fn]
                   if len(same_cat) < 6:
                       others = [x for x in pages_meta if x["fn"] not in ("index.html", fn) and x not in same_cat]
                       same_cat = same_cat + others
-                  # Deterministic rotation so every page gets incoming links evenly
                   n = len(same_cat)
                   picked = [same_cat[(idx + k) % n] for k in range(min(6, n))] if n else []
                   links_html = "".join(
@@ -248,7 +245,6 @@ jobs:
                   with open(fn, "w", encoding="utf-8") as f:
                       f.write(updated)
 
-          # 4. Rebuild sitemap.xml with strict RFC-3986 URL encoding & clean extensionless URLs
           def priority_for(name):
               if name == "index.html":
                   return "1.0"
