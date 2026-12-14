@@ -1,0 +1,7 @@
+# Cloudflare Pages 301 Redirects - Mawan Egypt
+# Force non-www HTTPS canonical domain
+http://www.mawan-eg.com/* https://mawan-eg.com/:splat 301
+https://www.mawan-eg.com/* https://mawan-eg.com/:splat 301
+
+# If you have old deleted 404 URLs from Search Console, add them below like this:
+# /old-deleted-page /new-target-page 301
