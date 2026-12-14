@@ -1,15 +1,16 @@
-name: Auto Update Sitemap & Clean SEO Links
+name: Auto Fix SEO Indexing, Internal Links & Sitemap
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-seo-sitemap:
+  fix-seo-indexing:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
@@ -17,31 +18,158 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Clean .html canonicals & rebuild sitemap.xml
+      - name: Fix canonicals, internal links, directory hub & sitemap.xml
         run: |
-          python3 - << 'EOF'
+          python3 - << 'PYEOF'
           import glob
+          import html
           import os
           import re
+          import urllib.parse
           from datetime import date
 
           DOMAIN = "https://mawan-eg.com"
           EXCLUDE_HTML = {"login.html", "owner-diagnostics.html", "404.html"}
           TODAY = date.today().isoformat()
 
-          html_files = sorted(glob.glob("*.html"))
+          def is_indexable(fn):
+              return not fn.startswith("google") and fn not in EXCLUDE_HTML
 
-          # 1. Clean canonical, og:url, and internal .html links without touching CSS/JS/performance
-          for fn in html_files:
-              if fn.startswith("google") or fn in EXCLUDE_HTML:
+          def extract_title(content, fn):
+              m = re.search(r"<h1[^>]*>(.*?)</h1>", content, re.I | re.S)
+              if not m:
+                  m = re.search(r"<title[^>]*>(.*?)</title>", content, re.I | re.S)
+              if m:
+                  t = re.sub(r"<[^>]+>", "", m.group(1))
+                  t = html.unescape(re.sub(r"\s+", " ", t)).strip()
+                  if len(t) > 75:
+                      t = t[:72].rsplit(" ", 1)[0] + "..."
+                  if t:
+                      return t
+              return fn[:-5].replace("-", " ")
+
+          def categorize(fn):
+              if fn.startswith("area-"):
+                  return "المناطق والتوصيل"
+              if fn.startswith("cement-") or fn.startswith("white-cement") or fn.startswith("steel-") or fn.startswith("bricks-") or fn.startswith("sand-"):
+                  return "الأسمنت والحديد ومواد البناء"
+              if fn.startswith("ceramics-") or fn.startswith("chemicals-") or fn.startswith("waterproofing-") or fn.startswith("interlock-") or fn.startswith("scaffolding-") or fn.startswith("product-"):
+                  return "التشطيبات والمنتجات"
+              if fn.startswith("article-"):
+                  return "المقالات والأدلة الإرشادية"
+              if fn.startswith("local-"):
+                  return "التوكيلات والبراندات المحلية"
+              return "صفحات أخرى"
+
+          # 1. Collect all indexable HTML files (excluding directory.html which we regenerate)
+          all_html = sorted(glob.glob("*.html"))
+          indexable = [fn for fn in all_html if is_indexable(fn) and fn != "directory.html"]
+
+          # Add noindex to excluded utility pages so Google ignores them
+          for ex_fn in EXCLUDE_HTML:
+              if os.path.exists(ex_fn):
+                  with open(ex_fn, "r", encoding="utf-8", errors="ignore") as f:
+                      txt = f.read()
+                  if 'name="robots"' not in txt.lower() and "</head>" in txt.lower():
+                      txt = re.sub(r"</head>", '  <meta name="robots" content="noindex, nofollow" />\n</head>', txt, count=1, flags=re.I)
+                      with open(ex_fn, "w", encoding="utf-8") as f:
+                          f.write(txt)
+
+          # Read metadata for all indexable pages
+          pages_meta = []
+          for fn in indexable:
+              with open(fn, "r", encoding="utf-8", errors="ignore") as f:
+                  txt = f.read()
+              slug = "" if fn == "index.html" else fn[:-5]
+              href = "/" if slug == "" else "/" + urllib.parse.quote(slug, safe="/-")
+              title = extract_title(txt, fn)
+              cat = categorize(fn)
+              pages_meta.append({"fn": fn, "slug": slug, "href": href, "title": title, "cat": cat})
+
+          by_cat = {}
+          for p in pages_meta:
+              if p["fn"] == "index.html":
                   continue
+              by_cat.setdefault(p["cat"], []).append(p)
+
+          # 2. Generate clean directory.html hub linking ALL indexable pages (fixes Orphan Pages!)
+          cat_order = [
+              "المناطق والتوصيل",
+              "الأسمنت والحديد ومواد البناء",
+              "التشطيبات والمنتجات",
+              "المقالات والأدلة الإرشادية",
+              "التوكيلات والبراندات المحلية",
+              "صفحات أخرى",
+          ]
+          sections_html = []
+          for cat in cat_order:
+              items = by_cat.get(cat, [])
+              if not items:
+                  continue
+              lis = "\n".join(
+                  f'        <li><a href="{p["href"]}">{html.escape(p["title"])}</a></li>'
+                  for p in items
+              )
+              sections_html.append(
+                  f'    <section class="cat-box">\n'
+                  f'      <h2>{cat} ({len(items)})</h2>\n'
+                  f'      <ul>\n{lis}\n      </ul>\n'
+                  f'    </section>'
+              )
+
+          dir_html = f'''<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل صفحات ومنتجات ومناطق موان مصر | موان التجمع الخامس</title>
+  <meta name="description" content="الدليل الكامل لجميع صفحات مواد البناء والأسمنت والحديد والتشطيبات ومناطق التوصيل والمقالات الإرشادية من موان مصر." />
+  <link rel="canonical" href="{DOMAIN}/directory" />
+  <meta property="og:url" content="{DOMAIN}/directory" />
+  <meta property="og:title" content="دليل صفحات ومنتجات ومناطق موان مصر" />
+  <style>
+    body{{font-family:system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;margin:0;padding:24px 16px;line-height:1.7}}
+    .wrap{{max-width:1100px;margin:0 auto}}
+    header{{background:#0F1769;color:#fff;padding:24px;border-radius:16px;margin-bottom:24px}}
+    header h1{{margin:0 0 8px;font-size:1.6rem}}
+    header a{{color:#F97316;text-decoration:none;font-weight:700}}
+    .cat-box{{background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:20px;margin-bottom:18px}}
+    .cat-box h2{{margin:0 0 12px;color:#0F1769;font-size:1.2rem;border-bottom:2px solid #F97316;padding-bottom:6px;display:inline-block}}
+    ul{{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;list-style:none;padding:0;margin:0}}
+    li a{{display:block;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;color:#0F1769;text-decoration:none;font-size:.95rem;transition:all .15s}}
+    li a:hover{{border-color:#F97316;color:#F97316;background:#FFF7ED}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>دليل صفحات ومنتجات ومناطق موان مصر</h1>
+      <p>تصفح جميع صفحات مواد البناء والأسعار ومناطق التوصيل في القاهرة الجديدة والتجمع الخامس. <a href="/">العودة للصفحة الرئيسية</a></p>
+    </header>
+{chr(10).join(sections_html)}
+  </div>
+</body>
+</html>
+'''
+          with open("directory.html", "w", encoding="utf-8") as f:
+              f.write(dir_html)
+
+          # 3. Clean canonicals, og:url, .html links, and inject related internal links
+          for idx, p in enumerate(pages_meta):
+              fn = p["fn"]
+              slug = p["slug"]
+              clean_url = f"{DOMAIN}/" if slug == "" else f"{DOMAIN}/{urllib.parse.quote(slug, safe='/-')}"
+
               with open(fn, "r", encoding="utf-8", errors="ignore") as f:
                   original = f.read()
 
+              updated = original
+
+              # Remove .html from canonical & og:url
               updated = re.sub(
                   r'(rel=["\']canonical["\'][^>]*href=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'])',
                   r'\1\2',
-                  original,
+                  updated,
               )
               updated = re.sub(
                   r'(href=["\']https://mawan-eg\.com/[^"\']+?)\.html(["\'][^>]*rel=["\']canonical["\'])',
@@ -53,54 +181,100 @@ jobs:
                   r'\1\2',
                   updated,
               )
+              # Clean index.html -> /
+              updated = updated.replace(f"{DOMAIN}/index.html", f"{DOMAIN}/")
+              updated = re.sub(r'href=["\']/?index\.html["\']', 'href="/"', updated)
+
+              # Clean internal .html links (except utility pages)
               updated = re.sub(
-                  r'href=["\'](?!https?://|mailto:|tel:|#|owner-diagnostics\.html|login\.html|google[a-z0-9]+\.html)([^"\'/?#]+)\.html(["\'])',
+                  r'href=["\'](?!https?://|mailto:|tel:|#|/?owner-diagnostics\.html|/?login\.html|/?google[a-z0-9]+\.html)/?([^"\'/?#]+)\.html(["\'])',
                   r'href="/\1\2',
                   updated,
               )
+
+              # Ensure canonical exists
+              if not re.search(r'rel=["\']canonical["\']', updated, re.I) and "</head>" in updated.lower():
+                  updated = re.sub(
+                      r"</head>",
+                      f'  <link rel="canonical" href="{clean_url}" />\n</head>',
+                      updated,
+                      count=1,
+                      flags=re.I,
+                  )
+
+              # Link directory.html from index.html footer (idempotent)
+              if fn == "index.html":
+                  dir_block = (
+                      '<!-- MAWAN-DIR-START -->'
+                      '<div style="text-align:center;padding:12px 16px;font-size:14px;">'
+                      '<a href="/directory" style="color:#F97316;font-weight:700;text-decoration:underline;">'
+                      'دليل جميع صفحات المنتجات ومناطق التوصيل والمقالات (موان مصر)</a></div>'
+                      '<!-- MAWAN-DIR-END -->'
+                  )
+                  updated = re.sub(r"<!-- MAWAN-DIR-START -->.*?<!-- MAWAN-DIR-END -->", "", updated, flags=re.S)
+                  if "</footer>" in updated.lower():
+                      updated = re.sub(r"</footer>", dir_block + "\n</footer>", updated, count=1, flags=re.I)
+                  elif "</body>" in updated.lower():
+                      updated = re.sub(r"</body>", dir_block + "\n</body>", updated, count=1, flags=re.I)
+              else:
+                  # Inject 6 related internal links + directory link into every subpage (idempotent)
+                  same_cat = [x for x in by_cat.get(p["cat"], []) if x["fn"] != fn]
+                  if len(same_cat) < 6:
+                      others = [x for x in pages_meta if x["fn"] not in ("index.html", fn) and x not in same_cat]
+                      same_cat = same_cat + others
+                  # Deterministic rotation so every page gets incoming links evenly
+                  n = len(same_cat)
+                  picked = [same_cat[(idx + k) % n] for k in range(min(6, n))] if n else []
+                  links_html = "".join(
+                      f'<a href="{x["href"]}" style="display:inline-block;margin:4px;padding:6px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;color:#0F1769;text-decoration:none;font-size:13px;">{html.escape(x["title"])}</a>'
+                      for x in picked
+                  )
+                  related_block = (
+                      '<!-- MAWAN-RELATED-START -->\n'
+                      '<section aria-label="صفحات ذات صلة" style="max-width:1000px;margin:24px auto;padding:16px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;direction:rtl;text-align:right;">'
+                      '<h2 style="margin:0 0 10px;font-size:16px;color:#0F1769;">صفحات وموضوعات ذات صلة من موان مصر</h2>'
+                      f'<div>{links_html}'
+                      '<a href="/directory" style="display:inline-block;margin:4px;padding:6px 12px;background:#0F1769;border-radius:8px;color:#fff;text-decoration:none;font-size:13px;font-weight:700;">عرض دليل الموقع الكامل</a>'
+                      '</div></section>\n'
+                      '<!-- MAWAN-RELATED-END -->'
+                  )
+                  updated = re.sub(r"<!-- MAWAN-RELATED-START -->.*?<!-- MAWAN-RELATED-END -->\s*", "", updated, flags=re.S)
+                  if "</main>" in updated.lower():
+                      updated = re.sub(r"</main>", related_block + "\n</main>", updated, count=1, flags=re.I)
+                  elif "</body>" in updated.lower():
+                      updated = re.sub(r"</body>", related_block + "\n</body>", updated, count=1, flags=re.I)
 
               if updated != original:
                   with open(fn, "w", encoding="utf-8") as f:
                       f.write(updated)
 
-          # 2. Rebuild sitemap.xml with clean extensionless URLs
+          # 4. Rebuild sitemap.xml with strict RFC-3986 URL encoding & clean extensionless URLs
           def priority_for(name):
               if name == "index.html":
                   return "1.0"
-              if name.startswith("area-"):
+              if name == "directory.html" or name.startswith("area-"):
                   return "0.9"
-              if name.startswith("product-") or name.startswith("article-"):
+              if name.startswith(("product-", "article-", "cement-", "steel-", "bricks-", "ceramics-")):
                   return "0.8"
               if name.startswith("local-"):
                   return "0.7"
               return "0.6"
 
-          def sort_key(name):
-              if name == "index.html":
-                  return (0, name)
-              if name.startswith("area-"):
-                  return (1, name)
-              if name.startswith("product-"):
-                  return (2, name)
-              if name.startswith("article-"):
-                  return (3, name)
-              if name.startswith("local-"):
-                  return (4, name)
-              return (5, name)
-
-          sitemap_pages = [
-              fn for fn in html_files
-              if not fn.startswith("google") and fn not in EXCLUDE_HTML
-          ]
-          sitemap_pages.sort(key=sort_key)
+          sitemap_files = sorted(
+              [fn for fn in glob.glob("*.html") if is_indexable(fn)],
+              key=lambda n: (0 if n == "index.html" else 1 if n == "directory.html" else 2, n),
+          )
 
           lines = [
               '<?xml version="1.0" encoding="UTF-8"?>',
               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
           ]
-          for fn in sitemap_pages:
-              slug = "" if fn == "index.html" else fn[:-5]
-              loc = f"{DOMAIN}/{slug}"
+          for fn in sitemap_files:
+              if fn == "index.html":
+                  loc = f"{DOMAIN}/"
+              else:
+                  encoded_slug = urllib.parse.quote(fn[:-5], safe="/-")
+                  loc = f"{DOMAIN}/{encoded_slug}"
               prio = priority_for(fn)
               lines.append(
                   f"  <url><loc>{loc}</loc><lastmod>{TODAY}</lastmod>"
@@ -110,14 +284,15 @@ jobs:
 
           with open("sitemap.xml", "w", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
-          EOF
+          print(f"DONE: indexed={len(sitemap_files)} pages, directory.html + related links + encoded sitemap.xml updated.")
+          PYEOF
 
-      - name: Commit and push updated sitemap & SEO tags
+      - name: Commit and push updated SEO files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add sitemap.xml *.html
+          git add sitemap.xml directory.html *.html
           if ! git diff --cached --quiet; then
-            git commit -m "Auto-update sitemap.xml & clean canonical URLs"
+            git commit -m "Auto-fix SEO indexing: directory hub, related links, clean canonicals & sitemap [skip ci]"
             git push
           fi
