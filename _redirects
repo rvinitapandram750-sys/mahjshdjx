@@ -1,12 +1,5 @@
-# Cloudflare Pages 301 Redirects - Mawan Egypt (GSC Errors Fix 2026-12-20)
-# 1) Force non-www HTTPS canonical domain
-http://www.mawan-eg.com/* https://mawan-eg.com/:splat 301
-https://www.mawan-eg.com/* https://mawan-eg.com/:splat 301
-
-# 2) Fix 1 Duplicate Canonical error (mxc8zur8 == mxc9an55)
+# Cloudflare Workers Static Assets _redirects (relative URLs only)
 /article-mawan-mxc8zur8 /article-mawan-mxc9an55 301
 /article-mawan-mxc8zur8.html /article-mawan-mxc9an55 301
-
-# 3) Fix 2 Broken 404 headline URLs found in Search Console
 /%D9%85%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D8%AA%D8%AC%D9%85%D8%B9%20%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3%20%D9%88%D9%85%D8%AF%D9%8A%D9%86%D8%A9%20%D9%86%D8%B5%D8%B1%3A%20%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%AA%D9%88%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D9%8A%D9%88%D9%85%D9%8A%20%D9%84%D9%84%D8%B1%D9%85%D9%84%20%D9%88%D8%A7%D9%84%D8%B2%D9%84%D8%B7%20%D9%88%D8%A7%D9%84%D8%B7%D9%88%D8%A8%20%D9%88%D8%A7%D9%84%D8%A3%D8%B3%D9%85%D9%86%D8%AA%20%D9%84%D8%AC%D9%85%D9%8A%D8%B9%20%D8%A7%D9%84%D8%A3%D8%AD%D9%8A%D8%A7%D8%A1 /article-mawan-mxc9an55 301
 /%D9%85%D9%88%D8%A7%D9%86%20%D8%A7%D9%84%D8%AA%D8%AC%D9%85%D8%B9%20%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3%20%D9%88%D8%AC%D8%A7%D8%B1%D8%AF%D9%8A%D9%86%D9%8A%D8%A7%20%D9%88%D9%85%D8%AF%D9%8A%D9%86%D8%A9%20%D9%86%D8%B5%D8%B1%3A%20%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%D9%8A%20%D9%84%D8%AA%D9%88%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A3%D8%B3%D9%85%D9%86%D8%AA%20%D9%88%D8%A7%D9%84%D8%B1%D9%85%D9%84%20%D9%88%D8%A7%D9%84%D8%B7%D9%88%D8%A8%20%D9%88%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AF%20%D9%85%D9%86%20%D8%A3%D8%B1%D8%B6%20%D8%A7%D9%84%D9%85%D9%88%D9%82%D8%B9 /article-mawan-mxdecnkq 301
